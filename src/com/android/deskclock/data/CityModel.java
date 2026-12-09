@@ -235,7 +235,8 @@ final class CityModel {
     }
 
     private void fireCitiesChanged(List<City> oldCities, List<City> newCities) {
-        mContext.sendBroadcast(new Intent(DataModel.ACTION_WORLD_CITIES_CHANGED));
+        mContext.sendBroadcast(new Intent(DataModel.ACTION_WORLD_CITIES_CHANGED)
+                .setPackage(mContext.getPackageName()));
         for (CityListener cityListener : mCityListeners) {
             cityListener.citiesChanged(oldCities, newCities);
         }

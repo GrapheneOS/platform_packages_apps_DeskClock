@@ -105,9 +105,6 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
      */
     private static final String ACTION_ON_DAY_CHANGE = "com.android.deskclock.ON_DAY_CHANGE";
 
-    /** Intent used to deliver the {@link #ACTION_ON_DAY_CHANGE} callback. */
-    private static final Intent DAY_CHANGE_INTENT = new Intent(ACTION_ON_DAY_CHANGE);
-
     @Override
     public void onEnabled(Context context) {
         super.onEnabled(context);
@@ -370,7 +367,8 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
 
         // Schedule the next day-change callback; at least one city is displayed.
         final PendingIntent pi =
-                PendingIntent.getBroadcast(context, 0, DAY_CHANGE_INTENT, FLAG_UPDATE_CURRENT);
+                PendingIntent.getBroadcast(context, 0, createDayChangeIntent(context),
+                        FLAG_UPDATE_CURRENT);
         getAlarmManager(context).setExact(AlarmManager.RTC, nextDay.getTime(), pi);
     }
 
@@ -379,11 +377,19 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
      */
     private void removeDayChangeCallback(Context context) {
         final PendingIntent pi =
-                PendingIntent.getBroadcast(context, 0, DAY_CHANGE_INTENT, FLAG_NO_CREATE);
+                PendingIntent.getBroadcast(context, 0, createDayChangeIntent(context),
+                        FLAG_NO_CREATE);
         if (pi != null) {
             getAlarmManager(context).cancel(pi);
             pi.cancel();
         }
+    }
+
+    /**
+     * @return the intent used to deliver the {@link #ACTION_ON_DAY_CHANGE} callback
+     */
+    private static Intent createDayChangeIntent(Context context) {
+        return new Intent(ACTION_ON_DAY_CHANGE).setPackage(context.getPackageName());
     }
 
     private static AlarmManager getAlarmManager(Context context) {
