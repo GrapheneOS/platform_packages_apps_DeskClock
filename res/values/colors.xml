@@ -34,6 +34,8 @@
 
     <color name="default_background">#1A237E</color>
 
+    <color name="shortcut_background">#F5F5F5</color>
+
     <!-- shadowColor for widget text -->
     <color name="widget_shadow_color">#67000000</color>
 </resources>
