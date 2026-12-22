@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clock_style_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:paddingTop="22dp"
+            android:paddingBottom="30dp"
+            android:text="@string/widget_background_title"
+            android:textAppearance="?attr/textAppearanceHeadlineSmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="26sp" />
+
+        <LinearLayout
+            android:id="@+id/background_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_background_preview"
+            android:clipToOutline="true"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/background_solid"
+                layout="@layout/widget_style_choice" />
+
+            <include
+                android:id="@+id/background_transparent"
+                layout="@layout/widget_style_choice" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

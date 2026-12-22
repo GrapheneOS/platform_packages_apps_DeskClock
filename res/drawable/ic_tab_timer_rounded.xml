@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/timer_glass_on" android:state_selected="true"
+        android:drawable="@drawable/ic_timer_glass_rest" />
+    <item android:id="@+id/timer_glass_off"
+        android:drawable="@drawable/ic_timer_glass_rest" />
+    <transition android:fromId="@id/timer_glass_off" android:toId="@id/timer_glass_on">
+        <animated-vector android:drawable="@drawable/ic_timer_glass_motion">
+            <target android:name="glass"
+                android:animation="@animator/ic_timer_animation_hourglass_frame" />
+            <target android:name="sand"
+                android:animation="@animator/ic_timer_glass_sand" />
+        </animated-vector>
+    </transition>
+</animated-selector>

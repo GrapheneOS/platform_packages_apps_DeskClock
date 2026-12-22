@@ -14,48 +14,60 @@
      limitations under the License.
 -->
 
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:clipToPadding="false"
-    android:focusable="true"
-    android:gravity="center_vertical"
-    android:minHeight="?attr/listPreferredItemHeightSmall"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ClockSettingRow"
+    android:background="@drawable/alarm_option_middle"
     android:orientation="vertical"
-    android:paddingBottom="16dp"
-    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
-    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
-    android:paddingTop="16dp">
+    android:paddingHorizontal="6dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="4dp">
 
-    <TextView
-        android:id="@android:id/title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:ellipsize="marquee"
-        android:singleLine="true"
-        android:textAppearance="?android:attr/textAppearanceListItem" />
-
+    <!-- The label and the ends of the track use the same inset as the adjacent rows. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/touch_target_min_size">
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
 
         <ImageView
             android:id="@+id/alarm_icon"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no" />
+            style="@style/ClockSettingIcon" />
 
-        <!-- Specify maxHeight to properly set the track height on API < 23 -->
-        <SeekBar
-            android:id="@+id/alarm_volume_slider"
+        <TextView
+            android:id="@android:id/title"
+            style="@style/ClockSettingTitle"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_gravity="center_vertical"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:maxHeight="@dimen/touch_target_min_size" />
+            android:labelFor="@id/alarm_volume_slider" />
 
+        <TextView
+            android:id="@+id/alarm_volume_level"
+            style="@style/ClockSettingValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFeatureSettings="tnum"
+            android:importantForAccessibility="no" />
     </LinearLayout>
 
+    <android.widget.SeekBar
+        android:id="@+id/alarm_volume_slider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target_min_size"
+        android:maxHeight="8dp"
+        android:minHeight="8dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingVertical="0dp"
+        android:progressBackgroundTint="@null"
+        android:progressDrawable="@drawable/clock_volume_track"
+        android:progressTint="@null"
+        android:saveEnabled="false"
+        android:splitTrack="false"
+        android:thumb="@drawable/clock_volume_handle"
+        android:thumbOffset="10dp"
+        android:thumbTint="@null" />
 </LinearLayout>

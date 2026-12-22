@@ -14,46 +14,31 @@
      limitations under the License.
 -->
 
-<LinearLayout
+<com.android.deskclock.stopwatch.StopwatchLapLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:baselineAligned="false"
-    android:gravity="center"
+    android:clipChildren="false"
     android:orientation="vertical">
 
-    <androidx.percentlayout.widget.PercentFrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center">
-
-        <com.android.deskclock.TimerCircleFrameLayout
-            android:id="@+id/stopwatch_time_wrapper"
-            android:layout_gravity="center"
-            app:layout_aspectRatio="100%"
-            app:layout_heightPercent="@fraction/timer_circle_height_percent"
-            app:layout_widthPercent="@fraction/timer_circle_width_percent">
-
-            <include layout="@layout/stopwatch_time" />
-
-            <!-- Sufficient space exists to include the bounding stopwatch circle. -->
-            <com.android.deskclock.stopwatch.StopwatchCircleView
-                android:id="@+id/stopwatch_circle"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-        </com.android.deskclock.TimerCircleFrameLayout>
-
-    </androidx.percentlayout.widget.PercentFrameLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/laps_list"
+    <FrameLayout
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:id="@+id/stopwatch_time_wrapper"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_gravity="center"
-        android:clipToPadding="false"
-        android:paddingBottom="@dimen/fab_height" />
+        android:layout_weight="1.25"
+        android:padding="4dp">
 
-</LinearLayout>
+        <include layout="@layout/stopwatch_time" />
+
+    </FrameLayout>
+
+    <include
+        layout="@layout/stopwatch_history"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+</com.android.deskclock.stopwatch.StopwatchLapLayout>

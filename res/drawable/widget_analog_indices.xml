@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="320dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:fillColor="@color/analog_face_surface"
+        android:pathData="M80,2 C143,2 158,17 158,80 C158,143 143,158 80,158
+            C17,158 2,143 2,80 C2,17 17,2 80,2 Z" />
+    <!-- Extend the shorter ticks into the four rounded corners. -->
+    <path
+        android:strokeColor="@color/clock_widget_secondary"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M112.5,23.708 L115,19.378 M136.292,47.5 L140.622,45
+            M136.292,112.5 L140.622,115 M112.5,136.292 L115,140.622
+            M47.5,136.292 L45,140.622 M23.708,112.5 L19.378,115
+            M23.708,47.5 L19.378,45 M47.5,23.708 L45,19.378" />
+    <path
+        android:strokeColor="@color/clock_widget_on_surface"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M139,80 H147 M80,139 V147 M21,80 H13" />
+    <path
+        android:strokeColor="@color/clock_widget_accent"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M80,13 V21" />
+</vector>

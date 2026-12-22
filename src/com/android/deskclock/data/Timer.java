@@ -73,7 +73,7 @@ public final class Timer {
     public static final long MIN_LENGTH = SECOND_IN_MILLIS;
 
     /** The maximum duration of a new timer created via the user interface. */
-    static final long MAX_LENGTH =
+    public static final long MAX_LENGTH =
             99 * HOUR_IN_MILLIS + 99 * MINUTE_IN_MILLIS + 99 * SECOND_IN_MILLIS;
 
     static final long UNUSED = Long.MIN_VALUE;

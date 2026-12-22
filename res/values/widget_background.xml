@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="widget_background_title">Choose clock style</string>
+    <string name="widget_background_solid">Solid</string>
+    <string name="widget_background_transparent">Transparent</string>
+    <color name="widget_light_text">#FAFAF8</color>
+    <color name="widget_dark_text">#181C16</color>
+    <color name="widget_light_accent">#D4EDBB</color>
+    <color name="widget_dark_accent">#25451A</color>
+
+    <style name="ClockInkSolid">
+        <item name="android:textColorPrimary">@color/clock_widget_on_surface</item>
+        <item name="android:textColorSecondary">@color/clock_widget_secondary</item>
+        <item name="android:colorAccent">@color/clock_widget_accent</item>
+    </style>
+
+    <style name="ClockInkOnDark">
+        <item name="android:textColorPrimary">@color/widget_light_text</item>
+        <item name="android:textColorSecondary">@color/widget_light_text</item>
+        <item name="android:colorAccent">@color/widget_light_accent</item>
+    </style>
+
+    <style name="ClockInkOnLight">
+        <item name="android:textColorPrimary">@color/widget_dark_text</item>
+        <item name="android:textColorSecondary">@color/widget_dark_text</item>
+        <item name="android:colorAccent">@color/widget_dark_accent</item>
+    </style>
+
+    <dimen name="widget_style_max_width">520dp</dimen>
+    <dimen name="widget_style_digital_width">232dp</dimen>
+    <dimen name="widget_style_digital_height">148dp</dimen>
+    <dimen name="widget_style_stacked_width">136dp</dimen>
+    <dimen name="widget_style_stacked_height">180dp</dimen>
+    <dimen name="widget_style_world_height">120dp</dimen>
+    <dimen name="widget_style_stacked_inset">16dp</dimen>
+</resources>

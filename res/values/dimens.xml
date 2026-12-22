@@ -27,7 +27,9 @@
     <dimen name="bottom_text_spacing_analog">14dp</dimen>
     <dimen name="bottom_text_spacing_analog_small">6dp</dimen>
 
-    <dimen name="alarm_clock_vertical_margin">12dip</dimen>
+    <dimen name="alarm_card_spacing">8dp</dimen>
+    <dimen name="alarm_card_content_padding">8dp</dimen>
+    <dimen name="alarm_card_corner_radius">20dp</dimen>
 
     <!-- Analog clock size in the the screen saver -->
     <dimen name="bottom_text_size">16sp</dimen>
@@ -45,7 +47,9 @@
 
     <dimen name="main_clock_font_size">64sp</dimen>
     <dimen name="main_clock_digital_font_size">90sp</dimen>
-    <dimen name="main_clock_digital_padding">24dp</dimen>
+    <dimen name="main_clock_digital_padding">16dp</dimen>
+    <dimen name="clock_city_inset">16dp</dimen>
+    <dimen name="clock_action_clearance">88dp</dimen>
     <dimen name="big_font_size">32sp</dimen>
     <dimen name="label_font_size">16sp</dimen>
     <dimen name="header_font_size">24sp</dimen>
@@ -67,7 +71,6 @@
     <dimen name="no_alarms_size">90dp</dimen>
     <dimen name="fab_alarm_size">56dp</dimen>
 
-    <dimen name="medium_space_top">22dp</dimen>
     <dimen name="style_label_space">4dip</dimen>
 
     <dimen name="label_margin_big">4dp</dimen>
@@ -86,7 +89,7 @@
     <dimen name="analog_clock_size">294dp</dimen>
 
     <!-- Size of time zone analog clocks in world clock. -->
-    <dimen name="world_clock_analog_size">100dp</dimen>
+    <dimen name="world_clock_analog_size">72dp</dimen>
 
     <dimen name="min_analog_widget_size">110dp</dimen>
 
@@ -115,6 +118,9 @@
 
     <!-- The minimum height/width of any touch target -->
     <dimen name="touch_target_min_size">48dp</dimen>
+
+    <!-- The selected duration is a pill at the default 52dp button height. -->
+    <dimen name="duration_selected_corner">26dp</dimen>
 
     <!-- Dimens for drawable padding on Alarms tab -->
     <dimen name="alarm_horizontal_padding">16dp</dimen>

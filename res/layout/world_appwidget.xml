@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="@style/ClockInkSolid"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <!-- The picker shows example cities. The provider binds the actual saved selections. -->
+    <LinearLayout
+        android:id="@+id/world_first_card"
+        style="@style/WorldWidgetCard">
+        <TextView
+            android:id="@+id/world_first_name"
+            style="@style/WorldWidgetName"
+            android:text="@string/world_widget_preview_first" />
+        <TextClock
+            android:id="@+id/world_first_time"
+            style="@style/WorldWidgetTime"
+            android:timeZone="America/New_York" />
+        <TextClock
+            android:id="@+id/world_first_date"
+            style="@style/WorldWidgetDate"
+            android:timeZone="America/New_York" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/world_second_card"
+        style="@style/WorldWidgetCard">
+        <TextView
+            android:id="@+id/world_second_name"
+            style="@style/WorldWidgetName"
+            android:text="@string/world_widget_preview_second" />
+        <TextClock
+            android:id="@+id/world_second_time"
+            style="@style/WorldWidgetTime"
+            android:timeZone="Europe/Berlin" />
+        <TextClock
+            android:id="@+id/world_second_date"
+            style="@style/WorldWidgetDate"
+            android:timeZone="Europe/Berlin" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/world_third_card"
+        style="@style/WorldWidgetCard">
+        <TextView
+            android:id="@+id/world_third_name"
+            style="@style/WorldWidgetName"
+            android:text="@string/world_widget_preview_third" />
+        <TextClock
+            android:id="@+id/world_third_time"
+            style="@style/WorldWidgetTime"
+            android:timeZone="Asia/Tokyo" />
+        <TextClock
+            android:id="@+id/world_third_date"
+            style="@style/WorldWidgetDate"
+            android:timeZone="Asia/Tokyo" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/world_choose_city"
+        style="@style/WorldWidgetCard"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/world_add_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_add_24dp"
+            android:tint="?android:attr/colorAccent" />
+        <TextView
+            android:id="@+id/world_add_label"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:text="@string/world_widget_add"
+            android:textColor="?android:attr/textColorPrimary" />
+    </LinearLayout>
+</LinearLayout>

@@ -25,12 +25,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Handler;
 import android.os.PowerManager;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
 import android.text.format.DateFormat;
-import android.widget.Toast;
 
 import com.android.deskclock.AlarmAlertWakeLock;
 import com.android.deskclock.AlarmClockFragment;
@@ -474,8 +472,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * @param context  application context
      * @param instance to set state to
      */
-    public static void setSnoozeState(final Context context, AlarmInstance instance,
-            boolean showToast) {
+    public static void setSnoozeState(Context context, AlarmInstance instance) {
         // Stop alarm if this instance is firing it
         AlarmService.stopAlarm(context, instance);
 
@@ -495,21 +492,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
         AlarmNotifications.showSnoozeNotification(context, instance);
         scheduleInstanceStateChange(context, instance.getAlarmTime(),
                 instance, AlarmInstance.FIRED_STATE);
-
-        // Display the snooze minutes in a toast.
-        if (showToast) {
-            final Handler mainHandler = new Handler(context.getMainLooper());
-            final Runnable myRunnable = new Runnable() {
-                @Override
-                public void run() {
-                    String displayTime = String.format(context.getResources().getQuantityText
-                            (R.plurals.alarm_alert_snooze_set, snoozeMinutes).toString(),
-                            snoozeMinutes);
-                    Toast.makeText(context, displayTime, Toast.LENGTH_LONG).show();
-                }
-            };
-            mainHandler.post(myRunnable);
-        }
 
         // Instance time changed, so find next alarm that will fire and notify system
         updateNextAlarm(context);
@@ -677,6 +659,16 @@ public final class AlarmStateManager extends BroadcastReceiver {
             }
         } else if (instance.mAlarmState == AlarmInstance.MISSED_STATE) {
             if (currentTime.before(alarmTime)) {
+                // A dated alarm has only one occurrence. Moving the clock back after
+                // it fired and timed out must not enable it for a second ring.
+                if (alarm != null && alarm.scheduledDate != null) {
+                    unregisterInstance(context, instance);
+                    AlarmInstance.deleteInstance(cr, instance.mId);
+                    if (updateNextAlarm) {
+                        updateNextAlarm(context);
+                    }
+                    return;
+                }
                 if (instance.mAlarmId == null) {
                     LogUtils.i("Cannot restore missed instance for one-time alarm");
                     // This instance parent got deleted (ie. deleteAfterUse), so
@@ -862,7 +854,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 setFiredState(context, instance);
                 break;
             case AlarmInstance.SNOOZE_STATE:
-                setSnoozeState(context, instance, true /* showToast */);
+                setSnoozeState(context, instance);
                 break;
             case AlarmInstance.MISSED_STATE:
                 setMissedState(context, instance);

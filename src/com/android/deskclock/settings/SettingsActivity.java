@@ -21,18 +21,14 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Vibrator;
 import android.provider.Settings;
-import androidx.preference.ListPreference;
-import androidx.preference.ListPreferenceDialogFragmentCompat;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceDialogFragmentCompat;
-import androidx.preference.PreferenceFragmentCompat;
-import androidx.preference.TwoStatePreference;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.View;
+
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
+import androidx.preference.TwoStatePreference;
 
 import com.android.deskclock.BaseActivity;
-import com.android.deskclock.DropShadowController;
 import com.android.deskclock.R;
 import com.android.deskclock.Utils;
 import com.android.deskclock.actionbarmenu.MenuItemControllerFactory;
@@ -67,19 +63,17 @@ public final class SettingsActivity extends BaseActivity {
     public static final String VOLUME_BEHAVIOR_DISMISS = "2";
 
     public static final String PREFS_FRAGMENT_TAG = "prefs_fragment";
-    public static final String PREFERENCE_DIALOG_FRAGMENT_TAG = "preference_dialog";
 
     private final OptionsMenuManager mOptionsMenuManager = new OptionsMenuManager();
-
-    /**
-     * The controller that shows the drop shadow when content is not scrolled to the top.
-     */
-    private DropShadowController mDropShadowController;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.settings);
+        setSupportActionBar(findViewById(R.id.settings_toolbar));
+        // CollapsingToolbarLayout owns the only title in both scroll states.
+        getSupportActionBar().setDisplayShowTitleEnabled(false);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
         mOptionsMenuManager.addMenuItemController(new NavUpMenuItemController(this))
                 .addMenuItemController(MenuItemControllerFactory.getInstance()
@@ -92,22 +86,6 @@ public final class SettingsActivity extends BaseActivity {
                     .disallowAddToBackStack()
                     .commit();
         }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        final View dropShadow = findViewById(R.id.drop_shadow);
-        final PrefsFragment fragment =
-                (PrefsFragment) getSupportFragmentManager().findFragmentById(R.id.main);
-        mDropShadowController = new DropShadowController(dropShadow, fragment.getListView());
-    }
-
-    @Override
-    protected void onPause() {
-        mDropShadowController.stop();
-        super.onPause();
     }
 
     @Override
@@ -128,7 +106,7 @@ public final class SettingsActivity extends BaseActivity {
                 || super.onOptionsItemSelected(item);
     }
 
-    public static class PrefsFragment extends PreferenceFragmentCompat implements
+    public static class PrefsFragment extends MaterialPreferenceFragment implements
             Preference.OnPreferenceChangeListener,
             Preference.OnPreferenceClickListener {
 
@@ -136,10 +114,17 @@ public final class SettingsActivity extends BaseActivity {
         public void onCreatePreferences(Bundle bundle, String rootKey) {
             getPreferenceManager().setStorageDeviceProtected();
             addPreferencesFromResource(R.xml.settings);
+            // Share the preference keys, defaults and layouts with the system dream settings.
+            addPreferencesFromResource(R.xml.screensaver_settings);
             final Preference timerVibrate = findPreference(KEY_TIMER_VIBRATE);
             final boolean hasVibrator = ((Vibrator) timerVibrate.getContext()
                     .getSystemService(VIBRATOR_SERVICE)).hasVibrator();
             timerVibrate.setVisible(hasVibrator);
+            if (!hasVibrator) {
+                final Preference lastTimerRow = findPreference(KEY_TIMER_CRESCENDO);
+                lastTimerRow.setLayoutResource(R.layout.clock_setting_bottom);
+            }
+            timerVibrate.setOnPreferenceChangeListener(this);
             loadTimeZoneList();
         }
 
@@ -164,16 +149,13 @@ public final class SettingsActivity extends BaseActivity {
                 case KEY_HOME_TZ:
                 case KEY_ALARM_SNOOZE:
                 case KEY_TIMER_CRESCENDO:
+                case KEY_CLOCK_STYLE:
+                case ScreensaverSettingsActivity.KEY_CLOCK_STYLE:
+                case KEY_WEEK_START:
+                case KEY_VOLUME_BUTTONS:
                     final ListPreference preference = (ListPreference) pref;
                     final int index = preference.findIndexOfValue((String) newValue);
                     preference.setSummary(preference.getEntries()[index]);
-                    break;
-                case KEY_CLOCK_STYLE:
-                case KEY_WEEK_START:
-                case KEY_VOLUME_BUTTONS:
-                    final SimpleMenuPreference simpleMenuPreference = (SimpleMenuPreference) pref;
-                    final int i = simpleMenuPreference.findIndexOfValue((String) newValue);
-                    pref.setSummary(simpleMenuPreference.getEntries()[i]);
                     break;
                 case KEY_CLOCK_DISPLAY_SECONDS:
                     DataModel.getDataModel().setDisplayClockSeconds((boolean) newValue);
@@ -183,13 +165,11 @@ public final class SettingsActivity extends BaseActivity {
                     updateAutoSnoozeSummary((ListPreference) pref, delay);
                     break;
                 case KEY_AUTO_HOME_CLOCK:
-                    final boolean autoHomeClockEnabled = ((TwoStatePreference) pref).isChecked();
                     final Preference homeTimeZonePref = findPreference(KEY_HOME_TZ);
-                    homeTimeZonePref.setEnabled(!autoHomeClockEnabled);
+                    homeTimeZonePref.setEnabled((boolean) newValue);
                     break;
                 case KEY_TIMER_VIBRATE:
-                    final TwoStatePreference timerVibratePref = (TwoStatePreference) pref;
-                    DataModel.getDataModel().setTimerVibrate(timerVibratePref.isChecked());
+                    DataModel.getDataModel().setTimerVibrate((boolean) newValue);
                     break;
                 case KEY_TIMER_RINGTONE:
                     pref.setSummary(DataModel.getDataModel().getTimerRingtoneTitle());
@@ -221,32 +201,6 @@ public final class SettingsActivity extends BaseActivity {
             return false;
         }
 
-        @Override
-        public void onDisplayPreferenceDialog(Preference preference) {
-            // Only single-selection lists are currently supported.
-            final PreferenceDialogFragmentCompat f;
-            if (preference instanceof ListPreference) {
-                f = ListPreferenceDialogFragmentCompat.newInstance(preference.getKey());
-            } else {
-                throw new IllegalArgumentException("Unsupported DialogPreference type");
-            }
-            showDialog(f);
-        }
-
-        private void showDialog(PreferenceDialogFragmentCompat fragment) {
-            // Don't show dialog if one is already shown.
-            if (getParentFragmentManager()
-                    .findFragmentByTag(PREFERENCE_DIALOG_FRAGMENT_TAG) != null) {
-                return;
-            }
-            // Always set the target fragment, this is required by PreferenceDialogFragment
-            // internally.
-            fragment.setTargetFragment(this, 0);
-            // Don't use getChildFragmentManager(), it causes issues on older platforms when the
-            // target fragment is being restored after an orientation change.
-            fragment.show(getParentFragmentManager(), PREFERENCE_DIALOG_FRAGMENT_TAG);
-        }
-
         /**
          * Reconstruct the timezone list.
          */
@@ -266,15 +220,9 @@ public final class SettingsActivity extends BaseActivity {
             updateAutoSnoozeSummary(autoSilencePref, delay);
             autoSilencePref.setOnPreferenceChangeListener(this);
 
-            final SimpleMenuPreference clockStylePref = (SimpleMenuPreference)
-                    findPreference(KEY_CLOCK_STYLE);
-            clockStylePref.setSummary(clockStylePref.getEntry());
-            clockStylePref.setOnPreferenceChangeListener(this);
-
-            final SimpleMenuPreference volumeButtonsPref = (SimpleMenuPreference)
-                    findPreference(KEY_VOLUME_BUTTONS);
-            volumeButtonsPref.setSummary(volumeButtonsPref.getEntry());
-            volumeButtonsPref.setOnPreferenceChangeListener(this);
+            refreshListPreference(findPreference(KEY_CLOCK_STYLE));
+            refreshListPreference(findPreference(ScreensaverSettingsActivity.KEY_CLOCK_STYLE));
+            refreshListPreference(findPreference(KEY_VOLUME_BUTTONS));
 
             final Preference clockSecondsPref = findPreference(KEY_CLOCK_DISPLAY_SECONDS);
             clockSecondsPref.setOnPreferenceChangeListener(this);
@@ -295,8 +243,7 @@ public final class SettingsActivity extends BaseActivity {
             final Preference dateAndTimeSetting = findPreference(KEY_DATE_TIME);
             dateAndTimeSetting.setOnPreferenceClickListener(this);
 
-            final SimpleMenuPreference weekStartPref = (SimpleMenuPreference)
-                    findPreference(KEY_WEEK_START);
+            final ListPreference weekStartPref = findPreference(KEY_WEEK_START);
             // Set the default value programmatically
             final Weekdays.Order weekdayOrder = DataModel.getDataModel().getWeekdayOrder();
             final Integer firstDay = weekdayOrder.getCalendarDays().get(0);

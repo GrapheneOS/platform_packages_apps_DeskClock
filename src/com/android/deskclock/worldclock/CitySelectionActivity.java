@@ -128,6 +128,7 @@ public final class CitySelectionActivity extends BaseActivity {
                 .addMenuItemController(MenuItemControllerFactory.getInstance()
                         .buildMenuItemControllers(this));
         mCitiesList = (ListView) findViewById(R.id.cities_list);
+        mCitiesList.setEmptyView(findViewById(R.id.city_search_empty));
         mCitiesList.setAdapter(mCitiesAdapter);
 
         updateFastScrolling();

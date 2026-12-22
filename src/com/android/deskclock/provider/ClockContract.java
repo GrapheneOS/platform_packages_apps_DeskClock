@@ -133,6 +133,9 @@ public final class ClockContract {
          * <p>Type: INTEGER</p>
          */
         String DELETE_AFTER_USE = "delete_after_use";
+
+        /** LocalDate.toEpochDay() for a dated one-time alarm, NULL for ordinary alarms. */
+        String SCHEDULED_DATE = "scheduled_date";
     }
 
     /**

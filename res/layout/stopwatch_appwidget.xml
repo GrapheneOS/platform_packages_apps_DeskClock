@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/clock_widget_background"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <LinearLayout
+        android:id="@+id/widget_sw_face"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingHorizontal="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/widget_sw_lap"
+            android:layout_width="match_parent"
+            android:layout_height="16dp"
+            android:autoSizeMaxTextSize="13sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/clock_widget_secondary"
+            android:visibility="gone" />
+
+        <Chronometer
+            android:id="@+id/widget_sw_running"
+            style="@style/StopwatchWidgetTime"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_sw_stopped"
+            style="@style/StopwatchWidgetTime"
+            android:text="00:00" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/widget_sw_secondary"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_sw_secondary"
+            android:contentDescription="@string/menu_stopwatch"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_stopwatch"
+            android:tint="@color/clock_widget_on_accent_container" />
+
+        <ImageButton
+            android:id="@+id/widget_sw_primary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_sw_primary"
+            android:contentDescription="@string/sw_start_button"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_start_24dp"
+            android:tint="@color/clock_widget_surface" />
+    </LinearLayout>
+</LinearLayout>

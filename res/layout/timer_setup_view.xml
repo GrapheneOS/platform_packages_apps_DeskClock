@@ -15,23 +15,26 @@
   limitations under the License.
   -->
 
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingBottom="@dimen/fab_height"
-    android:paddingTop="@dimen/timer_setup_top_margin">
+    android:paddingTop="12dp"
+    android:paddingBottom="8dp">
 
-    <include layout="@layout/timer_setup_time" />
-
-    <include layout="@layout/timer_setup_divider" />
-
-    <include
-        layout="@layout/timer_setup_digits"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
+
+        <include
+            layout="@layout/timer_setup_wheels"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+    </FrameLayout>
+
+    <include layout="@layout/timer_setup_actions" />
 
 </LinearLayout>

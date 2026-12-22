@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Empty state when a world-clock search has no matches. -->
+    <string name="city_search_empty">No cities found</string>
+
+    <!-- Label on the expired timer action. The amount is localized, for example "1m". -->
+    <string name="timer_add_duration">+ %1$s</string>
+</resources>

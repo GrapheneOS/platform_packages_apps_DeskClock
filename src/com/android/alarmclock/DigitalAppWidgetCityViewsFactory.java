@@ -113,8 +113,8 @@ public class DigitalAppWidgetCityViewsFactory implements RemoteViewsFactory {
                 (leftIndex < mCities.size() ? mCities.get(leftIndex) : null);
         final City right = rightIndex < mCities.size() ? mCities.get(rightIndex) : null;
 
-        final RemoteViews rv =
-                new RemoteViews(mContext.getPackageName(), R.layout.world_clock_remote_list_item);
+        final RemoteViews rv = WidgetSurface.views(mContext, R.layout.world_clock_remote_list_item,
+                WidgetSurface.read(mContext, mWidgetId));
 
         // Show the left clock if one exists.
         if (left != null) {
@@ -150,7 +150,8 @@ public class DigitalAppWidgetCityViewsFactory implements RemoteViewsFactory {
 
     @Override
     public int getViewTypeCount() {
-        return 1;
+        // The service can survive a style change. Each layout ID needs its own view type.
+        return 3;
     }
 
     @Override

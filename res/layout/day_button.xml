@@ -16,15 +16,28 @@
   -->
 
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-             android:layout_width="0dp"
-             android:layout_height="48dp"
-             android:layout_weight="1">
-    <CheckBox
+    android:layout_width="0dp"
+    android:layout_height="@dimen/touch_target_min_size"
+    android:layout_weight="1">
+
+    <!-- Use the platform control so a Material inflater cannot restore its checkbox icon. -->
+    <android.widget.CheckBox
         android:id="@+id/day_button_box"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/toggle_circle"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/alarm_day_summary_background"
+        android:backgroundTint="@null"
         android:button="@null"
+        android:buttonTint="@null"
+        android:defaultFocusHighlightEnabled="false"
+        android:focusable="true"
+        android:stateListAnimator="@null"
         android:gravity="center"
-        android:textSize="@dimen/day_button_font_size" />
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:textAllCaps="false"
+        android:textAppearance="?attr/textAppearanceLabelLarge"
+        android:textColor="@color/alarm_day_summary_text" />
 </FrameLayout>

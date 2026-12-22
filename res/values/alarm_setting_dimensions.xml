@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Leave room for the large clock digits' side bearing. -->
+    <dimen name="alarm_schedule_optical_inset">2dp</dimen>
+    <dimen name="alarm_setting_edge">14dp</dimen>
+    <dimen name="alarm_setting_icon">24dp</dimen>
+    <dimen name="alarm_setting_gap">12dp</dimen>
+</resources>

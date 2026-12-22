@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:color="?attr/colorSurfaceContainerHighest" />
+    <item android:state_checked="true" android:color="?attr/colorPrimaryContainer" />
+    <item android:color="?attr/colorSurfaceContainer" />
+</selector>

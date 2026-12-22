@@ -31,6 +31,8 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <!-- WRITE_SETTINGS is required to record the upcoming alarm prior to L -->
     <uses-permission
@@ -92,7 +94,7 @@
             android:label="@string/settings"
             android:parentActivityName=".DeskClock"
             android:taskAffinity=""
-            android:theme="@style/Theme.DeskClock.Settings" />
+            android:theme="@style/Theme.DeskClock.MainSettings" />
 
         <activity
             android:name=".HandleShortcuts"
@@ -156,7 +158,7 @@
         <activity
             android:name=".AlarmSelectionActivity"
             android:label="@string/dismiss_alarm"
-            android:theme="@android:style/Theme.Holo.Light.Dialog.NoActionBar" />
+            android:theme="@style/Theme.DeskClock.DialogHost" />
 
         <provider
             android:name=".provider.ClockProvider"
@@ -259,11 +261,28 @@
         <!-- App widget components.                                         -->
         <!-- ============================================================== -->
 
+        <activity
+            android:name="com.android.alarmclock.AnalogWidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/analog_face_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name="com.android.alarmclock.AnalogAppWidgetProvider"
+            android:exported="false"
             android:label="@string/analog_gadget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
 
             <meta-data
@@ -274,11 +293,23 @@
                 android:resource="@xml/analog_appwidget" />
         </receiver>
 
+        <activity
+            android:name="com.android.alarmclock.WidgetBackgroundActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/widget_background_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name="com.android.alarmclock.DigitalAppWidgetProvider"
+            android:exported="false"
             android:label="@string/digital_gadget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
@@ -292,6 +323,55 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/digital_appwidget" />
+        </receiver>
+
+        <receiver
+            android:name="com.android.alarmclock.StackedAppWidgetProvider"
+            android:exported="false"
+            android:label="@string/stacked_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="com.android.deskclock.ALARM_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stacked_appwidget" />
+        </receiver>
+
+        <receiver
+            android:name="com.android.alarmclock.WorldClockAppWidgetProvider"
+            android:exported="false"
+            android:label="@string/world_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.android.deskclock.WORLD_CITIES_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/world_appwidget" />
+        </receiver>
+
+        <receiver
+            android:name="com.android.alarmclock.StopwatchAppWidgetProvider"
+            android:exported="false"
+            android:label="@string/menu_stopwatch">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stopwatch_appwidget" />
         </receiver>
 
         <service

@@ -17,7 +17,10 @@
 <com.android.deskclock.widget.TextTime
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/digital_clock"
-    style="@style/display_time"
+    style="@style/alarm_display_time"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"/>
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:textColor="@color/alarm_card_time"
+    android:minHeight="@dimen/touch_target_min_size"/>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <dimen name="alarm_time_extra_inset">8dp</dimen>
+    <dimen name="alarm_card_extra_gap">6dp</dimen>
+</resources>

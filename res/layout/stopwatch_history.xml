@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/stopwatch_history"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="32dp"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="32dp"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/StopwatchDialHeader"
+            android:layout_weight="0.55"
+            android:gravity="start"
+            android:text="@string/sw_lap_button" />
+
+        <TextView
+            style="@style/StopwatchDialHeader"
+            android:layout_marginEnd="8dp"
+            android:text="@string/stopwatch_lap_duration" />
+
+        <TextView
+            style="@style/StopwatchDialHeader"
+            android:text="@string/stopwatch_lap_total" />
+
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/laps_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/stopwatch_lap_edge" />
+
+        <View
+            android:id="@+id/lap_backdrop"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/stopwatch_lap_edge"
+            android:layout_gravity="bottom"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
+
+    </FrameLayout>
+</LinearLayout>

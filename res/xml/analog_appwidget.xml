@@ -15,11 +15,16 @@
 -->
 
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.android.alarmclock.AnalogWidgetConfigureActivity"
+    android:widgetFeatures="reconfigurable"
     android:initialLayout="@layout/analog_appwidget"
     android:minHeight="@dimen/min_analog_widget_size"
     android:minResizeHeight="55dp"
     android:minResizeWidth="55dp"
     android:minWidth="@dimen/min_analog_widget_size"
-    android:previewImage="@drawable/appwidget_analog_clock_preview"
+    android:previewImage="@drawable/widget_analog_preview"
+    android:previewLayout="@layout/analog_appwidget"
     android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
     android:updatePeriodMillis="0" />

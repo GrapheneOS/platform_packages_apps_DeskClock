@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- One shape changes its fill. A larger pressed layer would draw a ring around selection. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:color="?attr/colorSurfaceContainerHighest" />
+    <item android:state_focused="true" android:color="?attr/colorPrimaryContainer" />
+    <item android:state_checked="true" android:color="?attr/colorSurface" />
+    <item android:state_hovered="true" android:color="?attr/colorSurfaceContainerHighest" />
+    <item android:color="@android:color/transparent" />
+</selector>

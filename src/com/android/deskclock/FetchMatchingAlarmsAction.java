@@ -23,14 +23,12 @@ import android.content.Intent;
 import android.os.Looper;
 import android.provider.AlarmClock;
 
-import com.android.deskclock.alarms.AlarmStateManager;
 import com.android.deskclock.controller.Controller;
 import com.android.deskclock.provider.Alarm;
 import com.android.deskclock.provider.AlarmInstance;
 
 import java.text.DateFormatSymbols;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -103,33 +101,31 @@ class FetchMatchingAlarmsAction implements Runnable {
                 }
                 break;
             case AlarmClock.ALARM_SEARCH_MODE_NEXT:
-                // Match currently firing alarms before scheduled alarms.
+                // Firing alarms take priority. Match ties by occurrence, including the date
+                // and any snooze, rather than selecting the same clock time on other days.
+                long earliest = Long.MAX_VALUE;
                 for (Alarm alarm : mAlarms) {
                     final AlarmInstance alarmInstance =
                             AlarmInstance.getNextUpcomingInstanceByAlarmId(cr, alarm.id);
-                    if (alarmInstance != null
-                            && alarmInstance.mAlarmState == AlarmInstance.FIRED_STATE) {
+                    if (alarmInstance == null
+                            || alarmInstance.mAlarmState > AlarmInstance.FIRED_STATE) {
+                        continue;
+                    }
+                    final long when = alarmInstance.mAlarmState == AlarmInstance.FIRED_STATE
+                            ? Long.MIN_VALUE : alarmInstance.getAlarmTime().getTimeInMillis();
+                    if (when < earliest) {
+                        earliest = when;
+                        mMatchingAlarms.clear();
+                    }
+                    if (when == earliest) {
                         mMatchingAlarms.add(alarm);
                     }
                 }
-                if (!mMatchingAlarms.isEmpty()) {
-                    // return the matched firing alarms
-                    return;
-                }
-
-                final AlarmInstance nextAlarm = AlarmStateManager.getNextFiringAlarm(mContext);
-                if (nextAlarm == null) {
+                if (mMatchingAlarms.isEmpty()) {
                     final String reason = mContext.getString(R.string.no_scheduled_alarms);
                     notifyFailureAndLog(reason, mActivity);
                     return;
                 }
-
-                // get time from nextAlarm and see if there are any other alarms matching this time
-                final Calendar nextTime = nextAlarm.getAlarmTime();
-                final List<Alarm> alarmsFiringAtSameTime = getAlarmsByHourMinutes(
-                        nextTime.get(Calendar.HOUR_OF_DAY), nextTime.get(Calendar.MINUTE), cr);
-                // there might me multiple alarms firing next
-                mMatchingAlarms.addAll(alarmsFiringAtSameTime);
                 break;
             case AlarmClock.ALARM_SEARCH_MODE_ALL:
                 mMatchingAlarms.addAll(mAlarms);
@@ -157,14 +153,6 @@ class FetchMatchingAlarmsAction implements Runnable {
                 }
                 break;
         }
-    }
-
-    private List<Alarm> getAlarmsByHourMinutes(int hour24, int minutes, ContentResolver cr) {
-        // if we want to dismiss we should only add enabled alarms
-        final String selection = String.format("%s=? AND %s=? AND %s=?",
-                Alarm.HOUR, Alarm.MINUTES, Alarm.ENABLED);
-        final String[] args = { String.valueOf(hour24), String.valueOf(minutes), "1" };
-        return Alarm.getAlarms(cr, selection, args);
     }
 
     public List<Alarm> getMatchingAlarms() {

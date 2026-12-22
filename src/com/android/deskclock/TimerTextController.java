@@ -18,8 +18,6 @@ package com.android.deskclock;
 
 import android.widget.TextView;
 
-import static android.text.format.DateUtils.HOUR_IN_MILLIS;
-import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 
 /**
@@ -28,45 +26,26 @@ import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 public final class TimerTextController {
 
     private final TextView mTextView;
+    private long mLastDisplaySecond = Long.MIN_VALUE;
 
     public TimerTextController(TextView textView) {
         mTextView = textView;
     }
 
     public void setTimeString(long remainingTime) {
-        boolean isNegative = false;
-        if (remainingTime < 0) {
-            remainingTime = -remainingTime;
-            isNegative = true;
+        // Round up positive countdowns. After expiry show only whole seconds overdue.
+        final long displaySecond = remainingTime / SECOND_IN_MILLIS
+                + (remainingTime % SECOND_IN_MILLIS > 0 ? 1 : 0);
+        if (displaySecond == mLastDisplaySecond) {
+            return;
         }
+        mLastDisplaySecond = displaySecond;
 
-        int hours = (int) (remainingTime / HOUR_IN_MILLIS);
-        int remainder = (int) (remainingTime % HOUR_IN_MILLIS);
-
-        int minutes = (int) (remainder / MINUTE_IN_MILLIS);
-        remainder = (int) (remainder % MINUTE_IN_MILLIS);
-
-        int seconds = (int) (remainder / SECOND_IN_MILLIS);
-        remainder = (int) (remainder % SECOND_IN_MILLIS);
-
-        // Round up to the next second
-        if (!isNegative && remainder != 0) {
-            seconds++;
-            if (seconds == 60) {
-                seconds = 0;
-                minutes++;
-                if (minutes == 60) {
-                    minutes = 0;
-                    hours++;
-                }
-            }
-        }
-
-        String time = Utils.getTimeString(mTextView.getContext(), hours, minutes, seconds);
-        if (isNegative && !(hours == 0 && minutes == 0 && seconds == 0)) {
-            time = "\u2212" + time;
-        }
-
-        mTextView.setText(time);
+        final long absolute = Math.abs(displaySecond);
+        final int hours = (int) (absolute / 3600);
+        final int minutes = (int) (absolute / 60 % 60);
+        final int seconds = (int) (absolute % 60);
+        final String time = Utils.getTimeString(mTextView.getContext(), hours, minutes, seconds);
+        mTextView.setText(displaySecond < 0 ? "\u2212" + time : time);
     }
 }

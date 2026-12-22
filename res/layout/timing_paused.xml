@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/timing_paused"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_horizontal"
+    android:gravity="center"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="4dp"
+    android:maxLines="1"
+    android:ellipsize="end"
+    android:text="@string/swn_paused"
+    android:textAppearance="?attr/textAppearanceLabelLarge"
+    android:textColor="?attr/colorPrimary"
+    android:visibility="invisible" />

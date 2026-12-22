@@ -14,53 +14,41 @@
      limitations under the License.
 -->
 
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/world_city_surface"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:minHeight="78dp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/clock_city_inset"
+    android:paddingTop="12dp"
+    android:paddingEnd="@dimen/clock_city_inset"
+    android:paddingBottom="12dp">
 
-    <!-- Left gutter. -->
-    <Space
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="@integer/gutter_width_percent" />
-
-    <LinearLayout
+    <include
+        layout="@layout/world_clock_city_container"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="@integer/guttered_content_width_percent"
-        android:gravity="center_vertical">
+        android:layout_weight="1" />
 
-        <include
-            layout="@layout/world_clock_city_container"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1" />
-
-        <TextClock
-            android:id="@+id/digital_clock"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingStart="24dp"
-            android:layout_gravity="end"
-            android:singleLine="true"
-            android:textAppearance="@style/world_clock_time"/>
-
-        <com.android.deskclock.AnalogClock
-            android:id="@+id/analog_clock"
-            android:layout_width="@dimen/world_clock_analog_size"
-            android:layout_height="@dimen/world_clock_analog_size"
-            android:paddingStart="24dp"
-            android:layout_gravity="end"
-            android:layout_marginBottom="@dimen/bottom_text_spacing_analog_small" />
-
-    </LinearLayout>
-
-    <!-- Right gutter. -->
-    <Space
+    <com.android.deskclock.widget.AutoSizingTextClock
+        android:id="@+id/digital_clock"
+        style="@style/world_clock_time"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="@integer/gutter_width_percent" />
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1.2"
+        android:gravity="end|center_vertical"
+        android:includeFontPadding="false"
+        android:singleLine="true" />
 
+    <com.android.deskclock.AnalogClock
+        android:id="@+id/analog_clock"
+        android:layout_width="@dimen/world_clock_analog_size"
+        android:layout_height="@dimen/world_clock_analog_size"
+        android:layout_marginStart="8dp"
+        android:visibility="gone" />
 </LinearLayout>

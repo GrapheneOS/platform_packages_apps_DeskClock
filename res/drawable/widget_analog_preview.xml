@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Static 10:10 fallback for launchers without previewLayout support. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_analog_dial" />
+    <item>
+        <rotate
+            android:drawable="@drawable/widget_scallop_hour"
+            android:fromDegrees="305"
+            android:toDegrees="305" />
+    </item>
+    <item>
+        <rotate
+            android:drawable="@drawable/widget_scallop_minute"
+            android:fromDegrees="60"
+            android:toDegrees="60" />
+    </item>
+</layer-list>

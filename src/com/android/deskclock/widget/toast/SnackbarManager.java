@@ -16,6 +16,15 @@
 
 package com.android.deskclock.widget.toast;
 
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+
+import com.android.deskclock.R;
+import com.android.deskclock.ThemeUtils;
+import com.google.android.material.shape.MaterialShapeDrawable;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.lang.ref.WeakReference;
@@ -30,6 +39,7 @@ public final class SnackbarManager {
     private SnackbarManager() {}
 
     public static void show(Snackbar snackbar) {
+        applyDeskClockAppearance(snackbar);
         sSnackbar = new WeakReference<>(snackbar);
         snackbar.show();
     }
@@ -40,5 +50,32 @@ public final class SnackbarManager {
             snackbar.dismiss();
             sSnackbar = null;
         }
+    }
+
+    /** Apply the same themed appearance to every in-app Snackbar. */
+    private static void applyDeskClockAppearance(Snackbar snackbar) {
+        final View view = snackbar.getView();
+        final Context context = view.getContext();
+        final int surface = ThemeUtils.resolveColor(context, R.attr.colorSurfaceContainerHighest);
+        final int foreground = ThemeUtils.resolveColor(context, R.attr.colorOnSurface);
+        final int action = ThemeUtils.resolveColor(context, R.attr.colorPrimary);
+        final float radius = 20f * context.getResources().getDisplayMetrics().density;
+
+        // Preserve the library's existing shape drawable when possible.
+        final Drawable background = view.getBackground();
+        final MaterialShapeDrawable shape;
+        if (background instanceof MaterialShapeDrawable) {
+            shape = (MaterialShapeDrawable) background.mutate();
+            shape.setShapeAppearanceModel(shape.getShapeAppearanceModel().toBuilder()
+                    .setAllCornerSizes(radius).build());
+        } else {
+            shape = new MaterialShapeDrawable(ShapeAppearanceModel.builder()
+                    .setAllCornerSizes(radius).build());
+            view.setBackground(shape);
+        }
+        shape.setFillColor(ColorStateList.valueOf(surface));
+        snackbar.setBackgroundTint(surface);
+        snackbar.setTextColor(foreground);
+        snackbar.setActionTextColor(action);
     }
 }

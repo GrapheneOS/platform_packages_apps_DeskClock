@@ -15,170 +15,271 @@
   limitations under the License.
   -->
 
-<androidx.gridlayout.widget.GridLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingEnd="16dp"
-    android:paddingStart="16dp"
-    app:columnCount="8"
-    app:columnOrderPreserved="false"
-    app:rowCount="8">
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp">
 
-    <include
-        layout="@layout/alarm_time_summary"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/alarm_clock_vertical_margin"
-        app:layout_column="0"
-        app:layout_columnSpan="4"
-        app:layout_gravity="center_vertical"
-        app:layout_row="0" />
-
-    <androidx.appcompat.widget.SwitchCompat
-        android:id="@+id/onoff"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/alarm_clock_vertical_margin"
-        android:minHeight="@dimen/touch_target_min_size"
-        android:minWidth="@dimen/touch_target_min_size"
-        android:theme="@style/ThemeOverlay.Control.Accent"
-        app:layout_column="6"
-        app:layout_columnSpan="2"
-        app:layout_gravity="center_vertical"
-        app:layout_row="0" />
-
-    <CheckBox
-        android:id="@+id/repeat_onoff"
-        style="@style/body"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/touch_target_min_size"
-        android:paddingEnd="@dimen/checkbox_start_padding"
-        android:paddingStart="@dimen/checkbox_start_padding"
-        android:text="@string/alarm_repeat"
-        app:layout_column="0"
-        app:layout_columnSpan="2"
-        app:layout_row="1" />
-
-    <!-- Day buttons are put here programmatically -->
     <LinearLayout
-        android:id="@+id/repeat_days"
-        android:layout_width="0dp"
-        android:layout_height="@dimen/touch_target_min_size"
-        android:orientation="horizontal"
-        android:visibility="gone"
-        app:layout_column="0"
-        app:layout_columnSpan="8"
-        app:layout_gravity="fill_horizontal"
-        app:layout_row="2" />
-
-    <TextView
-        android:id="@+id/choose_ringtone"
-        style="@style/body"
-        android:layout_width="0dp"
-        android:layout_height="@dimen/touch_target_min_size"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:drawablePadding="@dimen/alarm_horizontal_padding"
-        android:ellipsize="marquee"
-        android:gravity="start|center_vertical"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:paddingEnd="@dimen/icon_margin"
-        android:paddingStart="@dimen/icon_margin"
-        android:scrollHorizontally="true"
-        android:singleLine="true"
-        android:textAlignment="viewStart"
-        app:layout_column="0"
-        app:layout_columnSpan="5"
-        app:layout_gravity="fill_horizontal"
-        app:layout_row="3" />
-
-    <CheckBox
-        android:id="@+id/vibrate_onoff"
-        style="@style/body"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/touch_target_min_size"
-        android:paddingEnd="@dimen/checkbox_start_padding"
-        android:paddingStart="@dimen/checkbox_start_padding"
-        android:text="@string/alarm_vibrate"
-        app:layout_column="5"
-        app:layout_columnSpan="3"
-        app:layout_gravity="center_vertical"
-        app:layout_row="3" />
-
-    <TextView
-        android:id="@+id/edit_label"
-        style="@style/body"
-        android:layout_width="0dp"
+        android:id="@+id/alarm_schedule_group"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
-        android:drawablePadding="@dimen/alarm_horizontal_padding"
-        android:ellipsize="end"
-        android:gravity="start|center_vertical"
-        android:hint="@string/label"
-        android:paddingBottom="12dp"
-        android:paddingEnd="4dp"
-        android:paddingStart="4dp"
-        android:paddingTop="12dp"
-        android:singleLine="true"
-        android:textAlignment="viewStart"
-        app:layout_column="0"
-        app:layout_columnSpan="8"
-        app:layout_gravity="fill_horizontal"
-        app:layout_row="4" />
+        android:background="@drawable/alarm_editor_panel"
+        android:clipToOutline="true"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="10dp">
 
-    <include
-        layout="@layout/preemptive_dismiss"
-        android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.android.deskclock.widget.TextTime
+                android:id="@+id/digital_clock"
+                style="@style/alarm_display_time"
+                android:layout_width="0dp"
+                android:layout_height="72dp"
+                android:layout_weight="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="20sp"
+                android:autoSizeMaxTextSize="48sp"
+                android:autoSizeStepGranularity="1sp"
+                android:background="?attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_alarm_edit_time"
+                android:drawablePadding="8dp"
+                android:gravity="start|center_vertical"
+                android:maxLines="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="12dp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/onoff"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min_size"
+                android:minWidth="@dimen/touch_target_min_size"
+                android:paddingEnd="@dimen/alarm_setting_edge"
+                android:saveEnabled="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/repeat_days"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target_min_size"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp" />
+
+        <include
+            layout="@layout/preemptive_dismiss"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <!-- Only visible rows get separators, including on devices without a vibrator. -->
+    <LinearLayout
+        android:id="@+id/alarm_details_group"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_column="0"
-        app:layout_columnSpan="3"
-        app:layout_row="5" />
+        android:background="@drawable/alarm_editor_panel"
+        android:clipToOutline="true"
+        android:orientation="vertical"
+        android:layout_marginTop="12dp"
+        android:divider="@drawable/alarm_editor_divider"
+        android:dividerPadding="@dimen/alarm_setting_edge"
+        android:showDividers="middle">
 
-    <View
-        android:id="@+id/hairline"
-        android:layout_width="0dp"
-        android:layout_height="@dimen/hairline_height"
-        android:layout_marginRight="@dimen/hairline_side_padding"
-        android:layout_marginLeft="@dimen/hairline_side_padding"
-        android:background="@color/hairline"
-        app:layout_column="0"
-        app:layout_columnSpan="8"
-        app:layout_gravity="fill_horizontal"
-        app:layout_row="6" />
+        <TextView
+            android:id="@+id/edit_label"
+            style="@style/body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="@dimen/alarm_setting_gap"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical"
+            android:hint="@string/label"
+            android:paddingBottom="10dp"
+            android:paddingEnd="@dimen/alarm_setting_edge"
+            android:paddingStart="@dimen/alarm_setting_edge"
+            android:paddingTop="10dp"
+            android:singleLine="true"
+            android:textAlignment="viewStart"
+            android:minHeight="52dp"
+            android:textColor="?attr/colorOnSurface"
+            android:drawableTint="?attr/colorOnSurface" />
 
-    <Button
-        android:id="@+id/delete"
-        style="?attr/borderlessButtonStyle"
-        android:layout_width="wrap_content"
+        <!-- Keep the date and its action together as one accessible settings row. -->
+        <LinearLayout
+            android:id="@+id/alarm_schedule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/alarm_setting_edge"
+            android:paddingVertical="10dp">
+
+            <ImageView
+                android:layout_width="@dimen/alarm_setting_icon"
+                android:layout_height="@dimen/alarm_setting_icon"
+                android:layout_marginEnd="@dimen/alarm_setting_gap"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_setting_calendar"
+                android:tint="?attr/colorOnSurface" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/alarm_schedule_heading"
+                        style="@style/body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="47"
+                        android:gravity="start|center_vertical"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/alarm_schedule_date"
+                        style="@style/body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="53"
+                        android:drawableEnd="@drawable/ic_alarm_schedule_next"
+                        android:drawablePadding="4dp"
+                        android:drawableTint="?attr/colorPrimary"
+                        android:gravity="end|center_vertical"
+                        android:textColor="?attr/colorPrimary" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/alarm_schedule_error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:paddingTop="4dp"
+                    android:text="@string/alarm_future_time"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorError"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/choose_ringtone"
+            style="@style/body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:drawablePadding="@dimen/alarm_setting_gap"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical"
+            android:paddingEnd="@dimen/alarm_setting_edge"
+            android:paddingStart="@dimen/alarm_setting_edge"
+            android:singleLine="true"
+            android:textAlignment="viewStart"
+            android:minHeight="52dp"
+            android:textColor="?attr/colorOnSurface"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:drawableTint="?attr/colorOnSurface" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/vibrate_onoff"
+            style="@style/body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:theme="@style/ThemeOverlay.Control.Accent"
+            android:text="@string/alarm_vibrate"
+            android:textAllCaps="false"
+            android:background="?attr/selectableItemBackground"
+            android:drawableStart="@drawable/ic_alarm_setting_vibrate"
+            android:button="@null"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:saveEnabled="false"
+            app:switchPadding="@dimen/alarm_setting_gap"
+            app:showText="false"
+            android:paddingStart="@dimen/alarm_setting_edge"
+            android:paddingEnd="@dimen/alarm_setting_edge"
+            android:drawablePadding="@dimen/alarm_setting_gap"
+            android:minHeight="52dp"
+            android:gravity="start|center_vertical"
+            android:textAlignment="viewStart"
+            android:textColor="?attr/colorOnSurface"
+            android:drawableTint="?attr/colorOnSurface" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/alarm_clock_vertical_margin"
-        android:layout_marginTop="@dimen/alarm_clock_vertical_margin"
-        android:drawablePadding="@dimen/alarm_horizontal_padding"
-        android:gravity="start|center_vertical"
-        android:paddingEnd="@dimen/checkbox_start_padding"
-        android:paddingStart="@dimen/icon_margin"
-        android:text="@string/delete"
-        android:textAllCaps="false"
-        android:textAppearance="@style/body"
-        app:layout_column="0"
-        app:layout_gravity="center_vertical"
-        app:layout_row="7" />
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="8dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <ImageButton
-        android:id="@+id/arrow"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/touch_target_min_size"
-        android:layout_marginBottom="@dimen/alarm_clock_vertical_margin"
-        android:layout_marginTop="@dimen/alarm_clock_vertical_margin"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/collapse_alarm"
-        android:padding="@dimen/checkbox_start_padding"
-        android:scaleType="center"
-        app:layout_column="7"
-        app:layout_gravity="center_vertical"
-        app:layout_row="7"
-        app:srcCompat="@drawable/ic_caret_up" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingEnd="4dp">
 
-</androidx.gridlayout.widget.GridLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/delete"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:minHeight="@dimen/touch_target_min_size"
+                android:minWidth="88dp"
+                android:paddingHorizontal="20dp"
+                android:text="@string/delete"
+                android:textAllCaps="false"
+                android:textColor="?attr/colorError"
+                app:backgroundTint="?attr/colorSurfaceContainerHighest"
+                app:cornerRadius="28dp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="4dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/alarm_edit_done"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:minHeight="@dimen/touch_target_min_size"
+                android:minWidth="88dp"
+                android:paddingHorizontal="20dp"
+                android:text="@string/alarm_edit_finish"
+                android:textAllCaps="false"
+                app:cornerRadius="28dp" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

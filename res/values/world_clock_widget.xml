@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="world_widget_label">@string/world_clock_title</string>
+    <string name="world_widget_description">Compare up to three cities. Tap a clock to see all cities.</string>
+    <string name="world_widget_local">Local time</string>
+    <string name="world_widget_add">Choose cities</string>
+    <string name="world_widget_preview_first">New York</string>
+    <string name="world_widget_preview_second">Berlin</string>
+    <string name="world_widget_preview_third">Tokyo</string>
+
+    <!-- The three rows and padding total 104dp. Weights let short launcher slots
+         shrink the rows together, while tall slots center the compact cards. -->
+    <style name="WorldWidgetCard">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">104dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">2.5dp</item>
+        <item name="android:background">@drawable/world_widget_card</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="WorldWidgetName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">21dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_horizontal|bottom</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">15sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="WorldWidgetTime" parent="WorldWidgetName">
+        <item name="android:layout_height">46dp</item>
+        <item name="android:layout_weight">2.2</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:autoSizeMinTextSize">12sp</item>
+        <item name="android:autoSizeMaxTextSize">36sp</item>
+        <item name="android:textColor">?android:attr/colorAccent</item>
+        <item name="android:format12Hour">h:mm</item>
+        <item name="android:format24Hour">HH:mm</item>
+    </style>
+
+    <style name="WorldWidgetDate" parent="WorldWidgetName">
+        <item name="android:gravity">center_horizontal|top</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:format12Hour">a / EEE</item>
+        <item name="android:format24Hour">EEE</item>
+    </style>
+</resources>

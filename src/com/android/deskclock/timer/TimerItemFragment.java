@@ -35,6 +35,22 @@ public class TimerItemFragment extends Fragment {
     private static final String KEY_TIMER_ID = "KEY_TIMER_ID";
     private int mTimerId;
 
+    interface CardActions {
+        void onClick(int timerId, View button);
+    }
+
+    private CardActions mCardActions;
+
+    void setCardActions(CardActions actions) {
+        mCardActions = actions;
+    }
+
+    private void onCardClick(View button) {
+        if (mCardActions != null) {
+            mCardActions.onClick(getTimerId(), button);
+        }
+    }
+
     /** The public no-arg constructor required by all fragments. */
     public TimerItemFragment() {}
 
@@ -61,8 +77,17 @@ public class TimerItemFragment extends Fragment {
             return null;
         }
 
-        final TimerItem view = (TimerItem) inflater.inflate(R.layout.timer_item, container, false);
-        view.findViewById(R.id.reset_add).setOnClickListener(new ResetAddListener());
+        final TimerItem view = (TimerItem) inflater.inflate(R.layout.timer_countdown, container, false);
+        view.findViewById(R.id.timer_card_primary).setOnClickListener(this::onCardClick);
+        view.findViewById(R.id.timer_card_delete).setOnClickListener(this::onCardClick);
+        view.findViewById(R.id.timer_card_add).setOnClickListener(this::onCardClick);
+        view.findViewById(R.id.timer_card_reset).setOnClickListener(v -> {
+            final Timer current = getTimer();
+            if (current != null && (current.isRunning() || current.isPaused())) {
+                DataModel.getDataModel().resetTimer(current);
+            }
+        });
+        view.findViewById(R.id.reset_add).setOnClickListener(new AddMinuteListener());
         view.findViewById(R.id.timer_label).setOnClickListener(new EditLabelListener());
         view.findViewById(R.id.timer_time_text).setOnClickListener(new TimeTextListener());
         view.update(timer);
@@ -77,8 +102,10 @@ public class TimerItemFragment extends Fragment {
         final TimerItem view = (TimerItem) getView();
         if (view != null) {
             final Timer timer = getTimer();
-            view.update(timer);
-            return !timer.isReset();
+            if (timer != null) {
+                view.update(timer);
+                return timer.isRunning() || timer.isExpired() || timer.isMissed();
+            }
         }
 
         return false;
@@ -92,19 +119,21 @@ public class TimerItemFragment extends Fragment {
         return DataModel.getDataModel().getTimer(getTimerId());
     }
 
-    private final class ResetAddListener implements View.OnClickListener {
+    private final class AddMinuteListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
             final Timer timer = getTimer();
-            if (timer.isPaused()) {
-                DataModel.getDataModel().resetOrDeleteTimer(timer, R.string.label_deskclock);
-            } else if (timer.isRunning() || timer.isExpired() || timer.isMissed()) {
+            if (timer != null && !timer.isReset()) {
                 DataModel.getDataModel().addTimerMinute(timer);
                 Events.sendTimerEvent(R.string.action_add_minute, R.string.label_deskclock);
 
                 final Context context = v.getContext();
                 // Must use getTimer() because old timer is no longer accurate.
-                final long currentTime = getTimer().getRemainingTime();
+                final Timer updated = getTimer();
+                if (updated == null) {
+                    return;
+                }
+                final long currentTime = updated.getRemainingTime();
                 if (currentTime > 0) {
                     v.announceForAccessibility(TimerStringFormatter.formatString(
                             context, R.string.timer_accessibility_one_minute_added, currentTime,

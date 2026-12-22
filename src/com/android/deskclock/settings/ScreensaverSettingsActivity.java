@@ -16,17 +16,13 @@
 
 package com.android.deskclock.settings;
 
-import android.annotation.TargetApi;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 
 import com.android.deskclock.R;
-import com.android.deskclock.Utils;
 
 /**
  * Settings for Clock screen saver
@@ -55,21 +51,13 @@ public final class ScreensaverSettingsActivity extends AppCompatActivity {
     }
 
 
-    public static class PrefsFragment extends PreferenceFragmentCompat
+    public static class PrefsFragment extends MaterialPreferenceFragment
             implements Preference.OnPreferenceChangeListener {
 
         @Override
-        @TargetApi(Build.VERSION_CODES.N)
-        public void onCreate(Bundle savedInstanceState) {
-            super.onCreate(savedInstanceState);
-
-            if (Utils.isNOrLater()) {
-                getPreferenceManager().setStorageDeviceProtected();
-            }
-        }
-
-        @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+            // Get the same store as SettingsActivity before reading values and defaults.
+            getPreferenceManager().setStorageDeviceProtected();
             addPreferencesFromResource(R.xml.screensaver_settings);
         }
 

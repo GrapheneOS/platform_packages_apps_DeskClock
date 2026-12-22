@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="analog_face_title">Choose a clock face</string>
+    <string name="analog_face_scallop">Scallop</string>
+    <string name="analog_face_numerals">Numerals</string>
+    <string name="analog_face_minimal">Minimal</string>
+    <string name="analog_face_save">Save</string>
+</resources>

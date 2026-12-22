@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="320dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:strokeColor="@color/clock_widget_accent"
+        android:strokeLineCap="round"
+        android:strokeWidth="13"
+        android:pathData="M80,80 V45" />
+</vector>

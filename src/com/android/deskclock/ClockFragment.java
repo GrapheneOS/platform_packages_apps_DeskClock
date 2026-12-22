@@ -22,13 +22,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import android.text.format.DateUtils;
@@ -63,7 +63,7 @@ import static java.util.Calendar.DAY_OF_WEEK;
 /**
  * Fragment that shows the clock (analog or digital), the next alarm info and the world clock.
  */
-public final class ClockFragment extends DeskClockFragment {
+public final class ClockFragment extends DeskClockFragment implements CityListener {
 
     // Updates dates in the UI on every quarter-hour.
     private final Runnable mQuarterHourUpdater = new QuarterHourRunnable();
@@ -79,6 +79,7 @@ public final class ClockFragment extends DeskClockFragment {
     private View mClockFrame;
     private SelectedCitiesAdapter mCityAdapter;
     private RecyclerView mCityList;
+    private ItemTouchHelper mCityTouchHelper;
     private String mDateFormat;
     private String mDateFormatForAccessibility;
 
@@ -113,13 +114,22 @@ public final class ClockFragment extends DeskClockFragment {
         mCityList.setLayoutManager(new LinearLayoutManager(getActivity()));
         mCityList.setAdapter(mCityAdapter);
         mCityList.setItemAnimator(null);
-        DataModel.getDataModel().addCityListener(mCityAdapter);
+        DataModel.getDataModel().addCityListener(this);
 
         final ScrollPositionWatcher scrollPositionWatcher = new ScrollPositionWatcher();
         mCityList.addOnScrollListener(scrollPositionWatcher);
 
         final Context context = container.getContext();
-        mCityList.setOnTouchListener(new CityListOnLongClickListener(context));
+        final WorldClockSwipe swipe = new WorldClockSwipe(mCityList);
+        mCityTouchHelper = new ItemTouchHelper(swipe);
+        mCityTouchHelper.attachToRecyclerView(mCityList);
+        final CityListOnLongClickListener longPress = new CityListOnLongClickListener(context);
+        mCityList.setOnTouchListener((list, event) -> {
+            swipe.track(event);
+            longPress.onTouch(list, event);
+            // RecyclerView and ItemTouchHelper need the complete gesture, including DOWN.
+            return false;
+        });
         fragmentView.setOnLongClickListener(new StartScreenSaverListener());
 
         // On tablet landscape, the clock frame will be a distinct view. Otherwise, it'll be added
@@ -161,10 +171,9 @@ public final class ClockFragment extends DeskClockFragment {
             Utils.setClockSecondsEnabled(mDigitalClock, mAnalogClock);
         }
 
-        final View view = getView();
-        if (view != null && view.findViewById(R.id.main_clock_left_pane) != null) {
-            // Center the main clock frame by hiding the world clocks when none are selected.
-            mCityList.setVisibility(mCityAdapter.getItemCount() == 0 ? GONE : VISIBLE);
+        if (mClockFrame != null) {
+            Utils.updateDate(mDateFormat, mDateFormatForAccessibility, mClockFrame);
+            updateCityPane();
         }
 
         refreshAlarm();
@@ -192,9 +201,30 @@ public final class ClockFragment extends DeskClockFragment {
 
     @Override
     public void onDestroyView() {
+        mCityTouchHelper.attachToRecyclerView(null);
+        mCityTouchHelper = null;
+        mCityList.setOnTouchListener(null);
         super.onDestroyView();
         UiDataModel.getUiDataModel().removePeriodicCallback(mQuarterHourUpdater);
-        DataModel.getDataModel().removeCityListener(mCityAdapter);
+        DataModel.getDataModel().removeCityListener(this);
+    }
+
+    @Override
+    public void citiesChanged(List<City> oldCities, List<City> newCities) {
+        mCityAdapter.refreshCities();
+        updateCityPane();
+    }
+
+    private void updateCityPane() {
+        if (mClockFrame == null) {
+            return;
+        }
+        // The landscape clock expands into the empty list. Keep its alarm clear of the FAB.
+        final boolean empty = mCityAdapter.getItemCount() == 0;
+        mCityList.setVisibility(empty ? GONE : VISIBLE);
+        final int inset = empty ? getResources().getDimensionPixelSize(
+                R.dimen.clock_action_clearance) : 0;
+        mClockFrame.setPaddingRelative(inset, 0, inset, 0);
     }
 
     @Override
@@ -205,7 +235,7 @@ public final class ClockFragment extends DeskClockFragment {
     @Override
     public void onUpdateFab(@NonNull ImageView fab) {
         fab.setVisibility(VISIBLE);
-        fab.setImageResource(R.drawable.ic_public);
+        fab.setImageResource(R.drawable.ic_add_white_24dp);
         fab.setContentDescription(fab.getResources().getString(R.string.button_cities));
     }
 
@@ -279,6 +309,9 @@ public final class ClockFragment extends DeskClockFragment {
     private final class QuarterHourRunnable implements Runnable {
         @Override
         public void run() {
+            if (mClockFrame != null) {
+                Utils.updateDate(mDateFormat, mDateFormatForAccessibility, mClockFrame);
+            }
             mCityAdapter.notifyDataSetChanged();
         }
     }
@@ -333,8 +366,7 @@ public final class ClockFragment extends DeskClockFragment {
      * current time at home does not match the current time in the timezone of the current location.
      * If the phone is in portrait mode it will also include the main clock at the top.
      */
-    private static final class SelectedCitiesAdapter extends RecyclerView.Adapter
-            implements CityListener {
+    private static final class SelectedCitiesAdapter extends RecyclerView.Adapter {
 
         private final static int MAIN_CLOCK = R.layout.main_clock_frame;
         private final static int WORLD_CLOCK = R.layout.world_clock_item;
@@ -342,7 +374,8 @@ public final class ClockFragment extends DeskClockFragment {
         private final LayoutInflater mInflater;
         private final Context mContext;
         private final boolean mIsPortrait;
-        private final boolean mShowHomeClock;
+        private boolean mShowHomeClock;
+        private List<City> mCities;
         private final String mDateFormat;
         private final String mDateFormatForAccessibility;
 
@@ -354,6 +387,30 @@ public final class ClockFragment extends DeskClockFragment {
             mInflater = LayoutInflater.from(context);
             mIsPortrait = Utils.isPortrait(context);
             mShowHomeClock = DataModel.getDataModel().getShowHomeClock();
+            mCities = DataModel.getDataModel().getSelectedCities();
+        }
+
+        private void refreshCities() {
+            // The listener supplies the entire city catalog. Compare the selected snapshots
+            // so a deletion does not reset another row while it is being swiped.
+            final List<City> before = mCities;
+            final boolean hadHome = mShowHomeClock;
+            mCities = DataModel.getDataModel().getSelectedCities();
+            mShowHomeClock = DataModel.getDataModel().getShowHomeClock();
+            if (hadHome == mShowHomeClock && before.size() == mCities.size() + 1) {
+                int i = 0;
+                while (i < mCities.size() && before.get(i) == mCities.get(i)) {
+                    i++;
+                }
+                if (before.subList(i + 1, before.size()).equals(mCities.subList(i, mCities.size()))) {
+                    notifyItemRemoved(i + (mIsPortrait ? 1 : 0) + (mShowHomeClock ? 1 : 0));
+                    if (mIsPortrait && getItemCount() == 1) {
+                        notifyItemChanged(0);
+                    }
+                    return;
+                }
+            }
+            notifyDataSetChanged();
         }
 
         @Override
@@ -390,9 +447,9 @@ public final class ClockFragment extends DeskClockFragment {
                     } else {
                         final int positionAdjuster = (mIsPortrait ? 1 : 0)
                                 + (mShowHomeClock ? 1 : 0);
-                        city = getCities().get(position - positionAdjuster);
+                        city = mCities.get(position - positionAdjuster);
                     }
-                    ((CityViewHolder) holder).bind(mContext, city, position, mIsPortrait);
+                    ((CityViewHolder) holder).bind(mContext, city);
                     break;
                 case MAIN_CLOCK:
                     ((MainClockViewHolder) holder).bind(mContext, mDateFormat,
@@ -407,7 +464,7 @@ public final class ClockFragment extends DeskClockFragment {
         public int getItemCount() {
             final int mainClockCount = mIsPortrait ? 1 : 0;
             final int homeClockCount = mShowHomeClock ? 1 : 0;
-            final int worldClockCount = getCities().size();
+            final int worldClockCount = mCities.size();
             return mainClockCount + homeClockCount + worldClockCount;
         }
 
@@ -415,19 +472,10 @@ public final class ClockFragment extends DeskClockFragment {
             return DataModel.getDataModel().getHomeCity();
         }
 
-        private List<City> getCities() {
-            return DataModel.getDataModel().getSelectedCities();
-        }
-
         private void refreshAlarm() {
             if (mIsPortrait && getItemCount() > 0) {
                 notifyItemChanged(0);
             }
-        }
-
-        @Override
-        public void citiesChanged(List<City> oldCities, List<City> newCities) {
-            notifyDataSetChanged();
         }
 
         private static final class CityViewHolder extends RecyclerView.ViewHolder {
@@ -446,7 +494,8 @@ public final class ClockFragment extends DeskClockFragment {
                 mHoursAhead = (TextView) itemView.findViewById(R.id.hours_ahead);
             }
 
-            private void bind(Context context, City city, int position, boolean isPortrait) {
+            private void bind(Context context, City city) {
+                WorldClockSwipe.bind(itemView, city);
                 final String cityTimeZoneId = city.getTimeZone().getID();
 
                 // Configure the digital clock or analog clock depending on the user preference.
@@ -459,19 +508,10 @@ public final class ClockFragment extends DeskClockFragment {
                     mAnalogClock.setVisibility(GONE);
                     mDigitalClock.setVisibility(VISIBLE);
                     mDigitalClock.setTimeZone(cityTimeZoneId);
-                    mDigitalClock.setFormat12Hour(Utils.get12ModeFormat(0.3f /* amPmRatio */,
+                    mDigitalClock.setFormat12Hour(Utils.get12ModeFormat(0.35f /* amPmRatio */,
                             false));
                     mDigitalClock.setFormat24Hour(Utils.get24ModeFormat(false));
                 }
-
-                // Supply top and bottom padding dynamically.
-                final Resources res = context.getResources();
-                final int padding = res.getDimensionPixelSize(R.dimen.medium_space_top);
-                final int top = position == 0 && !isPortrait ? 0 : padding;
-                final int left = itemView.getPaddingLeft();
-                final int right = itemView.getPaddingRight();
-                final int bottom = itemView.getPaddingBottom();
-                itemView.setPadding(left, top, right, bottom);
 
                 // Bind the city name.
                 mName.setText(city.getName());
@@ -519,26 +559,26 @@ public final class ClockFragment extends DeskClockFragment {
 
         private static final class MainClockViewHolder extends RecyclerView.ViewHolder {
 
-            private final View mHairline;
+            private final View mCitiesHeading;
             private final TextClock mDigitalClock;
             private final AnalogClock mAnalogClock;
 
             private MainClockViewHolder(View itemView) {
                 super(itemView);
 
-                mHairline = itemView.findViewById(R.id.hairline);
+                mCitiesHeading = itemView.findViewById(R.id.clock_cities_heading);
                 mDigitalClock = (TextClock) itemView.findViewById(R.id.digital_clock);
                 mAnalogClock = (AnalogClock) itemView.findViewById(R.id.analog_clock);
                 Utils.setClockIconTypeface(itemView);
             }
 
             private void bind(Context context, String dateFormat,
-                    String dateFormatForAccessibility, boolean showHairline) {
+                    String dateFormatForAccessibility, boolean showCitiesHeading) {
                 Utils.refreshAlarm(context, itemView);
 
                 Utils.updateDate(dateFormat, dateFormatForAccessibility, itemView);
                 Utils.setClockStyle(mDigitalClock, mAnalogClock);
-                mHairline.setVisibility(showHairline ? VISIBLE : GONE);
+                mCitiesHeading.setVisibility(showCitiesHeading ? VISIBLE : GONE);
 
                 Utils.setClockSecondsEnabled(mDigitalClock, mAnalogClock);
             }

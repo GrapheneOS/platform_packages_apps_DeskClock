@@ -18,37 +18,51 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layoutDirection="ltr"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="1.5dp"
+    android:screenReaderFocusable="true"
+    android:minHeight="52dp"
+    android:background="@drawable/timing_lap_surface"
+    android:paddingHorizontal="16dp"
     android:paddingTop="@dimen/body_font_padding"
     android:paddingBottom="@dimen/body_font_padding"
-    android:gravity="center"
+    android:gravity="center_vertical"
     android:orientation="horizontal">
 
     <TextView
         android:id="@+id/lap_number"
-        android:layout_width="wrap_content"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:layout_width="0dp"
+        android:layout_weight="0.55"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
         android:fontFeatureSettings="tnum"
         android:gravity="start"
         android:textAllCaps="false"
         android:textAppearance="@style/SecondaryLabelTextAppearance" />
 
-    <TextView
+    <com.android.deskclock.widget.AutoSizingTextView
         android:id="@+id/lap_time"
-        android:layout_width="wrap_content"
+        android:textColor="?attr/colorOnSurface"
+        android:layout_width="0dp"
+        android:layout_weight="1"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="8dp"
         android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textDirection="ltr"
         android:gravity="end"
         android:textAllCaps="false"
         android:textAppearance="@style/PrimaryLabelTextAppearance" />
 
-    <TextView
+    <com.android.deskclock.widget.AutoSizingTextView
         android:id="@+id/lap_total"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:layout_height="wrap_content"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
+        android:layout_weight="1"
         android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textDirection="ltr"
         android:gravity="end"
         android:textAllCaps="false"
         android:textAppearance="@style/PrimaryLabelTextAppearance" />

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="@style/ClockInkSolid"
+    android:id="@+id/stacked_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/clock_widget_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+
+    <TextClock
+        android:id="@+id/stacked_date"
+        style="@style/StackedWidgetCaption"
+        android:format12Hour="EEE, MMM d"
+        android:format24Hour="EEE, MMM d" />
+
+    <!-- Bring the two digit baselines closer by sharing the unused font leading. -->
+    <TextClock
+        android:id="@+id/stacked_hours"
+        android:layout_marginBottom="-4dp"
+        android:gravity="center_horizontal|bottom"
+        style="@style/StackedWidgetDigits"
+        android:format12Hour="hh"
+        android:format24Hour="HH"
+        android:textColor="?android:attr/textColorPrimary" />
+
+    <TextClock
+        android:id="@+id/stacked_minutes"
+        android:layout_marginTop="-4dp"
+        android:gravity="center_horizontal|top"
+        style="@style/StackedWidgetDigits"
+        android:format12Hour="mm"
+        android:format24Hour="mm"
+        android:textColor="?android:attr/colorAccent" />
+
+    <LinearLayout
+        android:id="@+id/stacked_alarm_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/stacked_alarm_icon"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginEnd="3dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_alarm_small"
+            android:tint="?android:attr/textColorSecondary" />
+
+        <TextView
+            android:id="@+id/stacked_alarm"
+            style="@style/StackedWidgetCaption"
+            android:layout_width="wrap_content" />
+    </LinearLayout>
+</LinearLayout>

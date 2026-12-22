@@ -20,12 +20,10 @@ import android.annotation.SuppressLint;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
@@ -44,7 +42,6 @@ import com.android.deskclock.R;
 import com.android.deskclock.Utils;
 import com.android.deskclock.data.City;
 import com.android.deskclock.data.DataModel;
-import com.android.deskclock.uidata.UiDataModel;
 import com.android.deskclock.worldclock.CitySelectionActivity;
 
 import java.util.Calendar;
@@ -55,6 +52,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 import static android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED;
+import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static android.app.PendingIntent.FLAG_NO_CREATE;
 import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
 import static android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
@@ -73,28 +71,11 @@ import static android.view.View.VISIBLE;
 import static com.android.deskclock.alarms.AlarmStateManager.ACTION_ALARM_CHANGED;
 import static com.android.deskclock.data.DataModel.ACTION_WORLD_CITIES_CHANGED;
 import static java.lang.Math.max;
+import static java.lang.Math.min;
 import static java.lang.Math.round;
 
-/**
- * <p>This provider produces a widget resembling one of the formats below.</p>
- *
- * If an alarm is scheduled to ring in the future:
- * <pre>
- *         12:59 AM
- * WED, FEB 3 ⏰ THU 9:30 AM
- * </pre>
- *
- * If no alarm is scheduled to ring in the future:
- * <pre>
- *         12:59 AM
- *        WED, FEB 3
- * </pre>
- *
- * This widget is scaling the font sizes to fit within the widget bounds chosen by the user without
- * any clipping. To do so it measures layouts offscreen using a range of font sizes in order to
- * choose optimal values.
- */
-public class DigitalAppWidgetProvider extends AppWidgetProvider {
+/** A live date, local time and optional alarm, with room for cities on larger widgets. */
+public class DigitalAppWidgetProvider extends WidgetSurface.Provider {
 
     private static final LogUtils.Logger LOGGER = new LogUtils.Logger("DigitalWidgetProvider");
 
@@ -146,6 +127,7 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
             case ACTION_TIME_CHANGED:
             case ACTION_TIMEZONE_CHANGED:
             case ACTION_ALARM_CHANGED:
+            case Intent.ACTION_MY_PACKAGE_REPLACED:
             case ACTION_ON_DAY_CHANGE:
             case ACTION_WORLD_CITIES_CHANGED:
                 for (int widgetId : widgetIds) {
@@ -186,7 +168,7 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
     }
 
     /**
-     * Compute optimal font and icon sizes offscreen for both portrait and landscape orientations
+     * Compute optimal text sizes offscreen for both portrait and landscape orientations
      * using the last known widget size and apply them to the widget.
      */
     private static void relayoutWidget(Context context, AppWidgetManager wm, int widgetId,
@@ -199,18 +181,20 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
     }
 
     /**
-     * Compute optimal font and icon sizes offscreen for the given orientation.
+     * Compute optimal text sizes offscreen for the given orientation.
      */
     private static RemoteViews relayoutWidget(Context context, AppWidgetManager wm, int widgetId,
             Bundle options, boolean portrait) {
         // Create a remote view for the digital clock.
-        final String packageName = context.getPackageName();
-        final RemoteViews rv = new RemoteViews(packageName, R.layout.digital_widget);
+        final RemoteViews rv = WidgetSurface.views(context, R.layout.digital_widget,
+                WidgetSurface.read(context, widgetId));
 
         // Tapping on the widget opens the app (if not on the lock screen).
         if (Utils.isWidgetClickable(wm, widgetId)) {
-            final Intent openApp = new Intent(context, DeskClock.class);
-            final PendingIntent pi = PendingIntent.getActivity(context, 0, openApp, 0);
+            final Intent openApp = new Intent(context, DeskClock.class)
+                    .setAction(DeskClock.ACTION_SHOW_CLOCK);
+            final PendingIntent pi = PendingIntent.getActivity(context, widgetId, openApp,
+                    FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT);
             rv.setOnClickPendingIntent(R.id.digital_widget, pi);
         }
 
@@ -220,13 +204,12 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
         rv.setCharSequence(R.id.date, "setFormat24Hour", dateFormat);
 
         final String nextAlarmTime = Utils.getNextAlarm(context);
-        if (TextUtils.isEmpty(nextAlarmTime)) {
-            rv.setViewVisibility(R.id.nextAlarm, GONE);
-            rv.setViewVisibility(R.id.nextAlarmIcon, GONE);
-        } else  {
+        final boolean hasAlarm = !TextUtils.isEmpty(nextAlarmTime);
+        rv.setViewVisibility(R.id.digital_widget_alarm, hasAlarm ? VISIBLE : GONE);
+        if (hasAlarm) {
             rv.setTextViewText(R.id.nextAlarm, nextAlarmTime);
-            rv.setViewVisibility(R.id.nextAlarm, VISIBLE);
-            rv.setViewVisibility(R.id.nextAlarmIcon, VISIBLE);
+            rv.setContentDescription(R.id.nextAlarm,
+                    context.getString(R.string.next_alarm_description, nextAlarmTime));
         }
 
         if (options == null) {
@@ -236,34 +219,24 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
         // Fetch the widget size selected by the user.
         final Resources resources = context.getResources();
         final float density = resources.getDisplayMetrics().density;
-        final int minWidthPx = (int) (density * options.getInt(OPTION_APPWIDGET_MIN_WIDTH));
-        final int minHeightPx = (int) (density * options.getInt(OPTION_APPWIDGET_MIN_HEIGHT));
-        final int maxWidthPx = (int) (density * options.getInt(OPTION_APPWIDGET_MAX_WIDTH));
-        final int maxHeightPx = (int) (density * options.getInt(OPTION_APPWIDGET_MAX_HEIGHT));
-        final int targetWidthPx = portrait ? minWidthPx : maxWidthPx;
-        final int targetHeightPx = portrait ? maxHeightPx : minHeightPx;
-        final int largestClockFontSizePx =
-                resources.getDimensionPixelSize(R.dimen.widget_max_clock_font_size);
+        // Some hosts initially send empty size options. Use the default grid footprint until
+        // they send real bounds instead of shrinking the clock to a single pixel.
+        final int width = options.getInt(portrait ? OPTION_APPWIDGET_MIN_WIDTH
+                : OPTION_APPWIDGET_MAX_WIDTH);
+        final int height = options.getInt(portrait ? OPTION_APPWIDGET_MAX_HEIGHT
+                : OPTION_APPWIDGET_MIN_HEIGHT);
+        final int targetWidthPx = round(density * (width > 0 ? width : 110));
+        final int targetHeightPx = round(density * (height > 0 ? height : 110));
 
-        // Create a size template that describes the widget bounds.
-        final Sizes template = new Sizes(targetWidthPx, targetHeightPx, largestClockFontSizePx);
-
-        // Compute optimal font sizes and icon sizes to fit within the widget bounds.
-        final Sizes sizes = optimizeSizes(context, template, nextAlarmTime);
-        if (LOGGER.isVerboseLoggable()) {
-            LOGGER.v(sizes.toString());
-        }
-
-        // Apply the computed sizes to the remote views.
-        rv.setImageViewBitmap(R.id.nextAlarmIcon, sizes.mIconBitmap);
-        rv.setTextViewTextSize(R.id.date, COMPLEX_UNIT_PX, sizes.mFontSizePx);
-        rv.setTextViewTextSize(R.id.nextAlarm, COMPLEX_UNIT_PX, sizes.mFontSizePx);
-        rv.setTextViewTextSize(R.id.clock, COMPLEX_UNIT_PX, sizes.mClockFontSizePx);
-
-        final int smallestWorldCityListSizePx =
+        final DataModel dm = DataModel.getDataModel();
+        final boolean hasCities = dm.getShowHomeClock() || !dm.getSelectedCities().isEmpty();
+        final int minListHeightPx =
                 resources.getDimensionPixelSize(R.dimen.widget_min_world_city_list_size);
-        if (sizes.getListHeight() <= smallestWorldCityListSizePx) {
-            // Insufficient space; hide the world city list.
+        // Reserve a city row on tall widgets and allow the header to fill smaller ones.
+        final int reserved = hasCities && height >= 200 ? minListHeightPx : 0;
+        final int headerHeight = sizeHeader(context, rv, targetWidthPx, targetHeightPx - reserved,
+                dateFormat, nextAlarmTime);
+        if (!hasCities || targetHeightPx - headerHeight < minListHeightPx) {
             rv.setViewVisibility(R.id.world_city_list, GONE);
         } else {
             // Set an adapter on the world city list. That adapter connects to a Service via intent.
@@ -276,7 +249,11 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
             // Tapping on the widget opens the city selection activity (if not on the lock screen).
             if (Utils.isWidgetClickable(wm, widgetId)) {
                 final Intent selectCity = new Intent(context, CitySelectionActivity.class);
-                final PendingIntent pi = PendingIntent.getActivity(context, 0, selectCity, 0);
+                // List item clicks require a fill-in intent, unlike the header.
+                final int flags = android.os.Build.VERSION.SDK_INT >= 31
+                        ? PendingIntent.FLAG_MUTABLE : 0;
+                final PendingIntent pi = PendingIntent.getActivity(context, widgetId, selectCity,
+                        flags | FLAG_UPDATE_CURRENT);
                 rv.setPendingIntentTemplate(R.id.world_city_list, pi);
             }
         }
@@ -284,63 +261,61 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
         return rv;
     }
 
-    /**
-     * Inflate an offscreen copy of the widget views. Binary search through the range of sizes until
-     * the optimal sizes that fit within the widget bounds are located.
-     */
-    private static Sizes optimizeSizes(Context context, Sizes template, String nextAlarmTime) {
-        // Inflate a test layout to compute sizes at different font sizes.
-        final LayoutInflater inflater = LayoutInflater.from(context);
+    /** Measure the same header used by RemoteViews, including its padding and alarm icon. */
+    static int sizeHeader(Context context, RemoteViews rv, int width, int height,
+            CharSequence dateFormat, String nextAlarmTime) {
+        final Resources res = context.getResources();
+        final float density = res.getDisplayMetrics().density;
         @SuppressLint("InflateParams")
-        final View sizer = inflater.inflate(R.layout.digital_widget_sizer, null /* root */);
+        final View header = LayoutInflater.from(context).inflate(R.layout.digital_widget_sizer, null);
+        // Keep the previous one-row resize option usable.
+        if (height < 90 * density) {
+            final int h = round(8 * density);
+            final int v = round(2 * density);
+            header.setPadding(h, v, h, v);
+        }
+        rv.setViewPadding(R.id.digital_widget_header, header.getPaddingLeft(),
+                header.getPaddingTop(), header.getPaddingRight(), header.getPaddingBottom());
 
-        // Configure the date to display the current date string.
-        final CharSequence dateFormat = getDateFormat(context);
-        final TextClock date = (TextClock) sizer.findViewById(R.id.date);
+        final TextClock date = header.findViewById(R.id.date);
         date.setFormat12Hour(dateFormat);
         date.setFormat24Hour(dateFormat);
-
-        // Configure the next alarm views to display the next alarm time or be gone.
-        final TextView nextAlarmIcon = (TextView) sizer.findViewById(R.id.nextAlarmIcon);
-        final TextView nextAlarm = (TextView) sizer.findViewById(R.id.nextAlarm);
-        if (TextUtils.isEmpty(nextAlarmTime)) {
-            nextAlarm.setVisibility(GONE);
-            nextAlarmIcon.setVisibility(GONE);
-        } else  {
-            nextAlarm.setText(nextAlarmTime);
-            nextAlarm.setVisibility(VISIBLE);
-            nextAlarmIcon.setVisibility(VISIBLE);
-            nextAlarmIcon.setTypeface(UiDataModel.getUiDataModel().getAlarmIconTypeface());
+        final TextClock clock = header.findViewById(R.id.clock);
+        clock.setText(getLongestTimeString(clock));
+        final TextView alarm = header.findViewById(R.id.nextAlarm);
+        if (!TextUtils.isEmpty(nextAlarmTime)) {
+            alarm.setText(nextAlarmTime);
+            header.findViewById(R.id.digital_widget_alarm).setVisibility(VISIBLE);
         }
 
-        // Measure the widget at the largest possible size.
-        Sizes high = measure(template, template.getLargestClockFontSizePx(), sizer);
-        if (!high.hasViolations()) {
-            return high;
-        }
-
-        // Measure the widget at the smallest possible size.
-        Sizes low = measure(template, template.getSmallestClockFontSizePx(), sizer);
-        if (low.hasViolations()) {
-            return low;
-        }
-
-        // Binary search between the smallest and largest sizes until an optimum size is found.
-        while (low.getClockFontSizePx() != high.getClockFontSizePx()) {
-            final int midFontSize = (low.getClockFontSizePx() + high.getClockFontSizePx()) / 2;
-            if (midFontSize == low.getClockFontSizePx()) {
-                return low;
-            }
-
-            final Sizes midSize = measure(template, midFontSize, sizer);
-            if (midSize.hasViolations()) {
-                high = midSize;
+        int low = 1;
+        int high = res.getDimensionPixelSize(R.dimen.widget_max_clock_font_size);
+        final int labelMax = res.getDimensionPixelSize(R.dimen.digital_widget_label_max);
+        final int spec = View.MeasureSpec.makeMeasureSpec(0, UNSPECIFIED);
+        int bestClockSize = 1;
+        int bestLabelSize = 1;
+        int bestHeight = height;
+        while (low <= high) {
+            final int size = (low + high) / 2;
+            final int labelSize = max(1, min(labelMax, round(size / 3f)));
+            clock.setTextSize(COMPLEX_UNIT_PX, size);
+            date.setTextSize(COMPLEX_UNIT_PX, labelSize);
+            alarm.setTextSize(COMPLEX_UNIT_PX, labelSize);
+            header.measure(spec, spec);
+            if (header.getMeasuredWidth() <= width && header.getMeasuredHeight() <= height) {
+                bestClockSize = size;
+                bestLabelSize = labelSize;
+                bestHeight = header.getMeasuredHeight();
+                low = size + 1;
             } else {
-                low = midSize;
+                high = size - 1;
             }
         }
 
-        return low;
+        rv.setTextViewTextSize(R.id.clock, COMPLEX_UNIT_PX, bestClockSize);
+        rv.setTextViewTextSize(R.id.date, COMPLEX_UNIT_PX, bestLabelSize);
+        rv.setTextViewTextSize(R.id.nextAlarm, COMPLEX_UNIT_PX, bestLabelSize);
+        return bestHeight;
     }
 
     /**
@@ -391,52 +366,6 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
     }
 
     /**
-     * Compute all font and icon sizes based on the given {@code clockFontSize} and apply them to
-     * the offscreen {@code sizer} view. Measure the {@code sizer} view and return the resulting
-     * size measurements.
-     */
-    private static Sizes measure(Sizes template, int clockFontSize, View sizer) {
-        // Create a copy of the given template sizes.
-        final Sizes measuredSizes = template.newSize();
-
-        // Configure the clock to display the widest time string.
-        final TextClock date = (TextClock) sizer.findViewById(R.id.date);
-        final TextClock clock = (TextClock) sizer.findViewById(R.id.clock);
-        final TextView nextAlarm = (TextView) sizer.findViewById(R.id.nextAlarm);
-        final TextView nextAlarmIcon = (TextView) sizer.findViewById(R.id.nextAlarmIcon);
-
-        // Adjust the font sizes.
-        measuredSizes.setClockFontSizePx(clockFontSize);
-        clock.setText(getLongestTimeString(clock));
-        clock.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mClockFontSizePx);
-        date.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-        nextAlarm.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-        nextAlarmIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-        nextAlarmIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-
-        // Measure and layout the sizer.
-        final int widthSize = View.MeasureSpec.getSize(measuredSizes.mTargetWidthPx);
-        final int heightSize = View.MeasureSpec.getSize(measuredSizes.mTargetHeightPx);
-        final int widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(widthSize, UNSPECIFIED);
-        final int heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(heightSize, UNSPECIFIED);
-        sizer.measure(widthMeasureSpec, heightMeasureSpec);
-        sizer.layout(0, 0, sizer.getMeasuredWidth(), sizer.getMeasuredHeight());
-
-        // Copy the measurements into the result object.
-        measuredSizes.mMeasuredWidthPx = sizer.getMeasuredWidth();
-        measuredSizes.mMeasuredHeightPx = sizer.getMeasuredHeight();
-        measuredSizes.mMeasuredTextClockWidthPx = clock.getMeasuredWidth();
-        measuredSizes.mMeasuredTextClockHeightPx = clock.getMeasuredHeight();
-
-        // If an alarm icon is required, generate one from the TextView with the special font.
-        if (nextAlarmIcon.getVisibility() == VISIBLE) {
-            measuredSizes.mIconBitmap = Utils.createBitmap(nextAlarmIcon);
-        }
-
-        return measuredSizes;
-    }
-
-    /**
      * @return "11:59" or "23:59" in the current locale
      */
     private static CharSequence getLongestTimeString(TextClock clock) {
@@ -455,89 +384,5 @@ public class DigitalAppWidgetProvider extends AppWidgetProvider {
         final Locale locale = Locale.getDefault();
         final String skeleton = context.getString(R.string.abbrev_wday_month_day_no_year);
         return DateFormat.getBestDateTimePattern(locale, skeleton);
-    }
-
-    /**
-     * This class stores the target size of the widget as well as the measured size using a given
-     * clock font size. All other fonts and icons are scaled proportional to the clock font.
-     */
-    private static final class Sizes {
-
-        private final int mTargetWidthPx;
-        private final int mTargetHeightPx;
-        private final int mLargestClockFontSizePx;
-        private final int mSmallestClockFontSizePx;
-        private Bitmap mIconBitmap;
-
-        private int mMeasuredWidthPx;
-        private int mMeasuredHeightPx;
-        private int mMeasuredTextClockWidthPx;
-        private int mMeasuredTextClockHeightPx;
-
-        /** The size of the font to use on the date / next alarm time fields. */
-        private int mFontSizePx;
-
-        /** The size of the font to use on the clock field. */
-        private int mClockFontSizePx;
-
-        private int mIconFontSizePx;
-        private int mIconPaddingPx;
-
-        private Sizes(int targetWidthPx, int targetHeightPx, int largestClockFontSizePx) {
-            mTargetWidthPx = targetWidthPx;
-            mTargetHeightPx = targetHeightPx;
-            mLargestClockFontSizePx = largestClockFontSizePx;
-            mSmallestClockFontSizePx = 1;
-        }
-
-        private int getLargestClockFontSizePx() { return mLargestClockFontSizePx; }
-        private int getSmallestClockFontSizePx() { return mSmallestClockFontSizePx; }
-        private int getClockFontSizePx() { return mClockFontSizePx; }
-        private void setClockFontSizePx(int clockFontSizePx) {
-            mClockFontSizePx = clockFontSizePx;
-            mFontSizePx = max(1, round(clockFontSizePx / 7.5f));
-            mIconFontSizePx = (int) (mFontSizePx * 1.4f);
-            mIconPaddingPx = mFontSizePx / 3;
-        }
-
-        /**
-         * @return the amount of widget height available to the world cities list
-         */
-        private int getListHeight() {
-            return mTargetHeightPx - mMeasuredHeightPx;
-        }
-
-        private boolean hasViolations() {
-            return mMeasuredWidthPx > mTargetWidthPx || mMeasuredHeightPx > mTargetHeightPx;
-        }
-
-        private Sizes newSize() {
-            return new Sizes(mTargetWidthPx, mTargetHeightPx, mLargestClockFontSizePx);
-        }
-
-        @Override
-        public String toString() {
-            final StringBuilder builder = new StringBuilder(1000);
-            builder.append("\n");
-            append(builder, "Target dimensions: %dpx x %dpx\n", mTargetWidthPx, mTargetHeightPx);
-            append(builder, "Last valid widget container measurement: %dpx x %dpx\n",
-                    mMeasuredWidthPx, mMeasuredHeightPx);
-            append(builder, "Last text clock measurement: %dpx x %dpx\n",
-                    mMeasuredTextClockWidthPx, mMeasuredTextClockHeightPx);
-            if (mMeasuredWidthPx > mTargetWidthPx) {
-                append(builder, "Measured width %dpx exceeded widget width %dpx\n",
-                        mMeasuredWidthPx, mTargetWidthPx);
-            }
-            if (mMeasuredHeightPx > mTargetHeightPx) {
-                append(builder, "Measured height %dpx exceeded widget height %dpx\n",
-                        mMeasuredHeightPx, mTargetHeightPx);
-            }
-            append(builder, "Clock font: %dpx\n", mClockFontSizePx);
-            return builder.toString();
-        }
-
-        private static void append(StringBuilder builder, String format, Object... args) {
-            builder.append(String.format(Locale.ENGLISH, format, args));
-        }
     }
 }

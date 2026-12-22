@@ -21,8 +21,8 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -30,9 +30,9 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.TextView;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager.widget.ViewPager;
@@ -47,12 +47,13 @@ import com.android.deskclock.data.DataModel.SilentSetting;
 import com.android.deskclock.data.OnSilentSettingsListener;
 import com.android.deskclock.events.Events;
 import com.android.deskclock.provider.Alarm;
+import com.android.deskclock.stopwatch.StopwatchService;
 import com.android.deskclock.uidata.TabListener;
 import com.android.deskclock.uidata.UiDataModel;
 import com.android.deskclock.widget.toast.SnackbarManager;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.tabs.TabLayout;
 
 import static androidx.viewpager.widget.ViewPager.SCROLL_STATE_DRAGGING;
 import static androidx.viewpager.widget.ViewPager.SCROLL_STATE_IDLE;
@@ -67,11 +68,14 @@ import static com.android.deskclock.AnimatorUtils.getScaleAnimator;
 public class DeskClock extends BaseActivity
         implements FabContainer, LabelDialogFragment.AlarmLabelDialogHandler {
 
+    public static final String ACTION_SHOW_CLOCK = "com.android.deskclock.action.SHOW_CLOCK";
+
     /** Models the interesting state of display the {@link #mFab} button may inhabit. */
     private enum FabState { SHOWING, HIDE_ARMED, HIDING }
 
-    /** Coordinates handling of context menu items. */
+    /** The main toolbar's overflow actions, including any installed providers. */
     private final OptionsMenuManager mOptionsMenuManager = new OptionsMenuManager();
+    private PopupMenu mOverflowMenu;
 
     /** Shrinks the {@link #mFab}, {@link #mLeftButton} and {@link #mRightButton} to nothing. */
     private final AnimatorSet mHideAnimation = new AnimatorSet();
@@ -107,6 +111,9 @@ public class DeskClock extends BaseActivity
     /** The single floating-action button shared across all tabs in the user interface. */
     private ImageView mFab;
 
+    /** The weighted end slot balances the start slot when the FAB is centered. */
+    private View mFabEndSlot;
+
     /** The button left of the {@link #mFab} shared across all tabs in the user interface. */
     private Button mLeftButton;
 
@@ -122,8 +129,8 @@ public class DeskClock extends BaseActivity
     /** Generates the fragments that are displayed by the {@link #mFragmentTabPager}. */
     private FragmentTabPagerAdapter mFragmentTabPagerAdapter;
 
-    /** The container that stores the tab headers. */
-    private TabLayout mTabLayout;
+    /** The navigation bar used to switch between the four tabs. */
+    private BottomNavigationView mNavigationBar;
 
     /** {@code true} when a settings change necessitates recreating this activity. */
     private boolean mRecreateActivity;
@@ -134,11 +141,26 @@ public class DeskClock extends BaseActivity
 
         // Fragments may query the latest intent for information, so update the intent.
         setIntent(newIntent);
+        selectWidgetTab(newIntent);
+    }
+
+    private static void selectWidgetTab(Intent intent) {
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        if (ACTION_SHOW_CLOCK.equals(intent.getAction())) {
+            UiDataModel.getUiDataModel().setSelectedTab(UiDataModel.Tab.CLOCKS);
+        } else if (StopwatchService.ACTION_SHOW_STOPWATCH.equals(intent.getAction())) {
+            UiDataModel.getUiDataModel().setSelectedTab(UiDataModel.Tab.STOPWATCH);
+        }
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null) {
+            selectWidgetTab(getIntent());
+        }
 
         setContentView(R.layout.desk_clock);
         mSnackbarAnchor = findViewById(R.id.content);
@@ -149,58 +171,28 @@ public class DeskClock extends BaseActivity
 
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
-            actionBar.setDisplayShowTitleEnabled(false);
+            actionBar.setDisplayShowTitleEnabled(true);
         }
 
-        // Configure the menu item controllers add behavior to the toolbar.
+        // Use AppCompat's localized More options button and an end-aligned, icon-bearing menu.
         mOptionsMenuManager.addMenuItemController(
                 new NightModeMenuItemController(this), new SettingsMenuItemController(this));
         mOptionsMenuManager.addMenuItemController(
                 MenuItemControllerFactory.getInstance().buildMenuItemControllers(this));
+        final View overflow = toolbar.findViewById(R.id.desk_clock_overflow);
+        overflow.setTooltipText(overflow.getContentDescription());
+        overflow.setOnClickListener(v -> openOptionsMenu());
 
-        // Inflate the menu during creation to avoid a double layout pass. Otherwise, the menu
-        // inflation occurs *after* the initial draw and a second layout pass adds in the menu.
-        onCreateOptionsMenu(toolbar.getMenu());
-
-        // Create the tabs that make up the user interface.
-        mTabLayout = (TabLayout) findViewById(R.id.tabs);
-        final int tabCount = UiDataModel.getUiDataModel().getTabCount();
-        final boolean showTabLabel = getResources().getBoolean(R.bool.showTabLabel);
-        final boolean showTabHorizontally = getResources().getBoolean(R.bool.showTabHorizontally);
-        for (int i = 0; i < tabCount; i++) {
-            final UiDataModel.Tab tabModel = UiDataModel.getUiDataModel().getTab(i);
-            final @StringRes int labelResId = tabModel.getLabelResId();
-
-            final TabLayout.Tab tab = mTabLayout.newTab()
-                    .setTag(tabModel)
-                    .setIcon(tabModel.getIconResId())
-                    .setContentDescription(labelResId);
-
-            if (showTabLabel) {
-                tab.setText(labelResId);
-                tab.setCustomView(R.layout.tab_item);
-
-                @SuppressWarnings("ConstantConditions")
-                final TextView text = (TextView) tab.getCustomView()
-                        .findViewById(android.R.id.text1);
-                text.setTextColor(mTabLayout.getTabTextColors());
-
-                // Bind the icon to the TextView.
-                final Drawable icon = tab.getIcon();
-                if (showTabHorizontally) {
-                    // Remove the icon so it doesn't affect the minimum TabLayout height.
-                    tab.setIcon(null);
-                    text.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
-                } else {
-                    text.setCompoundDrawablesRelativeWithIntrinsicBounds(null, icon, null, null);
-                }
-            }
-
-            mTabLayout.addTab(tab);
+        mNavigationBar = (BottomNavigationView) findViewById(R.id.navigation_bar);
+        for (UiDataModel.Tab tab : UiDataModel.Tab.values()) {
+            mNavigationBar.getMenu()
+                    .add(Menu.NONE, tab.getNavigationItemId(), tab.ordinal(), tab.getLabelResId())
+                    .setIcon(tab.getIconResId());
         }
 
         // Configure the buttons shared by the tabs.
         mFab = (ImageView) findViewById(R.id.fab);
+        mFabEndSlot = findViewById(R.id.fab_end_slot);
         mLeftButton = (Button) findViewById(R.id.left_button);
         mRightButton = (Button) findViewById(R.id.right_button);
 
@@ -236,7 +228,7 @@ public class DeskClock extends BaseActivity
         hideFabAnimation.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                getSelectedDeskClockFragment().onUpdateFab(mFab);
+                bindFab(getSelectedDeskClockFragment());
             }
         });
 
@@ -287,20 +279,15 @@ public class DeskClock extends BaseActivity
         mFragmentTabPager.addOnPageChangeListener(new PageChangeWatcher());
         mFragmentTabPager.setAdapter(mFragmentTabPagerAdapter);
 
-        // Mirror changes made to the selected tab into UiDataModel.
-        mTabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                UiDataModel.getUiDataModel().setSelectedTab((UiDataModel.Tab) tab.getTag());
+        // Mirror navigation selections into UiDataModel.
+        mNavigationBar.setOnItemSelectedListener(item -> {
+            for (UiDataModel.Tab tab : UiDataModel.Tab.values()) {
+                if (tab.getNavigationItemId() == item.getItemId()) {
+                    UiDataModel.getUiDataModel().setSelectedTab(tab);
+                    return true;
+                }
             }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-            }
+            return false;
         });
 
         // Honor changes to the selected tab from outside entities.
@@ -346,6 +333,7 @@ public class DeskClock extends BaseActivity
 
     @Override
     public void onPause() {
+        closeOptionsMenu();
         if (mDropShadowController != null) {
             mDropShadowController.stop();
             mDropShadowController = null;
@@ -371,16 +359,43 @@ public class DeskClock extends BaseActivity
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
+    public void openOptionsMenu() {
+        final View anchor = findViewById(R.id.desk_clock_overflow);
+        if (mOverflowMenu != null || anchor == null || !anchor.isShown()) {
+            return;
+        }
+
+        final PopupMenu popup = new PopupMenu(this, anchor, Gravity.END, 0,
+                R.style.DeskClockOverflowMenu);
+        final Menu menu = popup.getMenu();
         mOptionsMenuManager.onCreateOptionsMenu(menu);
-        return true;
+        menu.findItem(R.id.menu_item_night_mode).setIcon(R.drawable.ic_overflow_screen_saver);
+        menu.findItem(R.id.menu_item_settings).setIcon(R.drawable.ic_overflow_settings);
+        mOptionsMenuManager.onPrepareOptionsMenu(menu);
+        popup.setForceShowIcon(true);
+        popup.setOnMenuItemClickListener(this::onOptionsItemSelected);
+        popup.setOnDismissListener(ignored -> mOverflowMenu = null);
+        mOverflowMenu = popup;
+        popup.show();
     }
 
     @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        super.onPrepareOptionsMenu(menu);
-        mOptionsMenuManager.onPrepareOptionsMenu(menu);
-        return true;
+    public void closeOptionsMenu() {
+        if (mOverflowMenu != null) {
+            mOverflowMenu.dismiss();
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        // AppCompat routes MENU to the toolbar's built-in overflow before onKeyDown().
+        if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                openOptionsMenu();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
@@ -409,6 +424,14 @@ public class DeskClock extends BaseActivity
                 || super.onKeyDown(keyCode, event);
     }
 
+    private void bindFab(DeskClockFragment fragment) {
+        // Update placement along with the icon, while the FAB is hidden during a tab change.
+        final boolean addButton = fragment instanceof ClockFragment
+                || fragment instanceof AlarmClockFragment;
+        mFabEndSlot.setVisibility(addButton ? View.GONE : View.VISIBLE);
+        fragment.onUpdateFab(mFab);
+    }
+
     @Override
     public void updateFab(@UpdateFabFlag int updateType) {
         final DeskClockFragment f = getSelectedDeskClockFragment();
@@ -418,7 +441,7 @@ public class DeskClock extends BaseActivity
                 mUpdateFabOnlyAnimation.start();
                 break;
             case FAB_IMMEDIATE:
-                f.onUpdateFab(mFab);
+                bindFab(f);
                 break;
             case FAB_MORPH:
                 f.onMorphFab(mFab);
@@ -463,20 +486,23 @@ public class DeskClock extends BaseActivity
     }
 
     /**
-     * Configure the {@link #mFragmentTabPager} and {@link #mTabLayout} to display UiDataModel's
+     * Configure the {@link #mFragmentTabPager} and {@link #mNavigationBar} to display UiDataModel's
      * selected tab.
      */
     private void updateCurrentTab() {
         // Fetch the selected tab from the source of truth: UiDataModel.
         final UiDataModel.Tab selectedTab = UiDataModel.getUiDataModel().getSelectedTab();
 
-        // Update the selected tab in the tablayout if it does not agree with UiDataModel.
-        for (int i = 0; i < mTabLayout.getTabCount(); i++) {
-            final TabLayout.Tab tab = mTabLayout.getTabAt(i);
-            if (tab != null && tab.getTag() == selectedTab && !tab.isSelected()) {
-                tab.select();
-                break;
-            }
+        // Update the navigation selection without dispatching a second selection event.
+        final MenuItem selectedItem =
+                mNavigationBar.getMenu().findItem(selectedTab.getNavigationItemId());
+        if (!selectedItem.isChecked()) {
+            selectedItem.setChecked(true);
+        }
+
+        final ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null) {
+            actionBar.setTitle(selectedTab.getLabelResId());
         }
 
         // Update the selected fragment in the viewpager if it does not agree with UiDataModel.

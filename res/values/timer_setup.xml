@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <dimen name="timer_setup_wheel_row_height">56sp</dimen>
+    <dimen name="timer_setup_wheel_text_size">34sp</dimen>
+
+    <!-- TalkBack description for a button that adds a duration. -->
+    <string name="timer_setup_add_duration">Add %1$s</string>
+    <!-- Validation message for a number outside the selected wheel's range. -->
+    <string name="timer_setup_wheel_range">Enter a number from %1$s to %2$s.</string>
+</resources>

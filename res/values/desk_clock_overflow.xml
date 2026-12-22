@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <style name="DeskClockOverflowMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/desk_clock_overflow_background</item>
+        <item name="android:popupElevation">8dp</item>
+        <item name="android:dropDownVerticalOffset">4dp</item>
+        <item name="android:overlapAnchor">false</item>
+        <item name="overlapAnchor">false</item>
+    </style>
+</resources>

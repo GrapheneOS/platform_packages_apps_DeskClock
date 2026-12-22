@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <style name="ClockSettingRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+    </style>
+
+    <style name="ClockSettingIcon">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:tint">@color/clock_setting_ink</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="ClockSettingTitle" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textAlignment">viewStart</item>
+    </style>
+
+    <style name="ClockSettingValue" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/clock_setting_ink</item>
+        <item name="android:textAlignment">viewStart</item>
+    </style>
+</resources>

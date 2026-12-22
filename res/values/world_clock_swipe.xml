@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <item type="id" name="swipe_city" />
+    <item type="id" name="swipe_target" />
+    <string name="world_city_removed">%1$s removed from World Clock</string>
+</resources>

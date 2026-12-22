@@ -19,56 +19,50 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/alarm_label_padding"
-    android:gravity="top"
-    android:orientation="vertical">
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content">
 
         <com.android.deskclock.widget.TextTime
             android:id="@+id/digital_clock"
-            android:layout_marginTop="@dimen/alarm_clock_vertical_margin"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/black"
+            android:textColor="?android:attr/textColorPrimary"
             android:textSize="@dimen/label_font_size"
             android:textStyle="bold"/>
 
         <TextView
             android:id="@+id/daysOfWeek"
             tools:text="M, T, W"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
             android:ellipsize="end"
             android:singleLine="true"
             android:textSize="@dimen/label_font_size"
-            android:textColor="@color/black"
-            android:layout_marginTop="@dimen/alarm_clock_vertical_margin"
-            android:layout_marginStart="@dimen/alarm_clock_vertical_margin" />
+            android:textColor="?android:attr/textColorSecondary" />
 
     </LinearLayout>
 
-    <com.android.deskclock.widget.EllipsizeLayout
-        android:layout_marginTop="@dimen/label_margin_big"
+    <TextView
+        android:id="@+id/label"
+        tools:text="Pick up kids"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="bottom"
-        android:layout_gravity="end"
-        android:orientation="vertical"
-        android:layout_marginBottom="@dimen/alarm_clock_vertical_margin">
-
-        <TextView
-            android:id="@+id/label"
-            tools:text="Pick up kids"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="none"
-            android:singleLine="true"
-            android:textSize="@dimen/label_font_size"
-            android:textColor="@color/black_54p" />
-    </com.android.deskclock.widget.EllipsizeLayout>
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textSize="@dimen/label_font_size"
+        android:textColor="?android:attr/textColorSecondary" />
 
 </LinearLayout>

@@ -229,6 +229,12 @@
          the alarm is set to repeat every day -->
     <string name="every_day">Every day</string>
 
+    <!-- Repeat schedule matches the weekdays in the user's locale. -->
+    <string name="alarm_repeat_weekdays">Weekdays</string>
+
+    <!-- Repeat schedule matches the weekend days in the user's locale. -->
+    <string name="alarm_repeat_weekends">Weekends</string>
+
     <!-- Repeat options that appear under an alarm on main Alarm Clock
          screen to identify repetition schedule: concatenate days with
          this character, i.e. "Mon, Tue, Wed" -->
@@ -472,7 +478,10 @@
     <!-- Describes the purpose of the tab button which which switches the activity to the Timer page -->
     <string name="menu_timer">Timer</string>
     <!-- Describes the purpose of the tab button which which switches the activity to the Clock page -->
-    <string name="menu_clock">Clock</string>
+    <string name="menu_clock">World Clock</string>
+
+    <!-- Use the existing localized Clock label until a World Clock translation is available. -->
+    <string name="world_clock_title">@string/menu_clock</string>
     <!-- Describes the purpose of the tab button which which switches the activity to the Stopwatch page -->
     <string name="menu_stopwatch">Stopwatch</string>
 
@@ -480,7 +489,7 @@
     <!-- Describes the purpose of the button to start the activity to add/edit/delete alarms -->
     <string name="button_alarms">Add alarm</string>
     <!-- Describes the purpose of the button which provides a list of cities for the world clock settings -->
-    <string name="button_cities">Cities</string>
+    <string name="button_cities">Add or edit cities</string>
     <!-- Menu item on most screens to get to more settings -->
     <string name="menu_item_settings">Settings</string>
     <!-- Menu item on most screens to get to the help information -->
@@ -918,7 +927,7 @@
     <string name="collapse_alarm">Collapse alarm</string>
 
     <!-- Description of the button to undo change to alarm -->
-    <string name="alarm_undo">undo</string>
+    <string name="alarm_undo">Undo</string>
     <!-- Toast content when an alarm was deleted  -->
     <string name="alarm_deleted">Alarm deleted</string>
 

@@ -17,13 +17,15 @@
 package com.android.deskclock.stopwatch;
 
 import android.content.Context;
-import androidx.annotation.VisibleForTesting;
-import androidx.recyclerview.widget.RecyclerView;
+import android.graphics.drawable.GradientDrawable;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
+import androidx.annotation.VisibleForTesting;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.deskclock.R;
 import com.android.deskclock.data.DataModel;
@@ -45,8 +47,8 @@ class LapsAdapter extends RecyclerView.Adapter<LapsAdapter.LapItemHolder> {
     private static final long TEN_HOURS = 10 * HOUR;
     private static final long HUNDRED_HOURS = 100 * HOUR;
 
-    /** A single space preceded by a zero-width LRM; This groups adjacent chars left-to-right. */
-    private static final String LRM_SPACE = "\u200E ";
+    /** A left-to-right mark keeps the digits in order around each colon. */
+    private static final String LRM_COLON = "\u200E:";
 
     /** Reusable StringBuilder that assembles a formatted time; alleviates memory churn. */
     private static final StringBuilder sTimeBuilder = new StringBuilder(12);
@@ -54,28 +56,21 @@ class LapsAdapter extends RecyclerView.Adapter<LapsAdapter.LapItemHolder> {
     private final LayoutInflater mInflater;
     private final Context mContext;
 
-    /** Used to determine when the time format for the lap time column has changed length. */
-    private int mLastFormattedLapTimeLength;
-
-    /** Used to determine when the time format for the total time column has changed length. */
-    private int mLastFormattedAccumulatedTimeLength;
+    private final float mOuterCorner;
+    private final float mInnerCorner;
 
     LapsAdapter(Context context) {
         mContext = context;
         mInflater = LayoutInflater.from(context);
+        mOuterCorner = context.getResources().getDimension(R.dimen.stopwatch_lap_corner);
+        mInnerCorner = context.getResources().getDisplayMetrics().density * 6;
         setHasStableIds(true);
     }
 
-    /**
-     * After recording the first lap, there is always a "current lap" in progress.
-     *
-     * @return 0 if no laps are yet recorded; lap count + 1 if any laps exist
-     */
+    /** The in-progress lap is displayed inside the dial. */
     @Override
     public int getItemCount() {
-        final int lapCount = getLaps().size();
-        final int currentLapCount = lapCount == 0 ? 0 : 1;
-        return currentLapCount + lapCount;
+        return getLaps().size();
     }
 
     @Override
@@ -85,93 +80,37 @@ class LapsAdapter extends RecyclerView.Adapter<LapsAdapter.LapItemHolder> {
     }
 
     @Override
-    public void onBindViewHolder(LapItemHolder viewHolder, int position) {
-        final long lapTime;
-        final int lapNumber;
-        final long totalTime;
+    public void onBindViewHolder(LapItemHolder holder, int position) {
+        final Lap lap = getLaps().get(position);
+        holder.lapTime.setText(formatLapTime(lap.getLapTime(), LRM_COLON));
+        holder.accumulatedTime.setText(formatLapTime(lap.getAccumulatedTime(), LRM_COLON));
+        holder.lapNumber.setText(UiDataModel.getUiDataModel().getFormattedNumber(
+                lap.getLapNumber(), 1));
+        holder.lapNumber.setContentDescription(mContext.getString(
+                R.string.sw_notification_lap_number, lap.getLapNumber()));
 
-        // Lap will be null for the current lap.
-        final Lap lap = position == 0 ? null : getLaps().get(position - 1);
-        if (lap != null) {
-            // For a recorded lap, merely extract the values to format.
-            lapTime = lap.getLapTime();
-            lapNumber = lap.getLapNumber();
-            totalTime = lap.getAccumulatedTime();
-        } else {
-            // For the current lap, compute times relative to the stopwatch.
-            totalTime = getStopwatch().getTotalTime();
-            lapTime = DataModel.getDataModel().getCurrentLapTime(totalTime);
-            lapNumber = getLaps().size() + 1;
-        }
-
-        // Bind data into the child views.
-        viewHolder.lapTime.setText(formatLapTime(lapTime, true));
-        viewHolder.accumulatedTime.setText(formatAccumulatedTime(totalTime, true));
-        viewHolder.lapNumber.setText(formatLapNumber(getLaps().size() + 1, lapNumber));
+        final float top = position == 0 ? mOuterCorner : mInnerCorner;
+        final float bottom = position == getItemCount() - 1 ? mOuterCorner : mInnerCorner;
+        final GradientDrawable surface = (GradientDrawable) holder.itemView.getBackground().mutate();
+        surface.setCornerRadii(new float[] { top, top, top, top, bottom, bottom, bottom, bottom });
     }
 
     @Override
     public long getItemId(int position) {
-        final List<Lap> laps = getLaps();
-        if (position == 0) {
-            return laps.size() + 1;
-        }
-
-        return laps.get(position - 1).getLapNumber();
+        return getLaps().get(position).getLapNumber();
     }
 
-    /**
-     * @param rv the RecyclerView that contains the {@code childView}
-     * @param totalTime time accumulated for the current lap and all prior laps
-     */
-    void updateCurrentLap(RecyclerView rv, long totalTime) {
-        // If no laps exist there is nothing to do.
-        if (getItemCount() == 0) {
-            return;
-        }
-
-        final View currentLapView = rv.getChildAt(0);
-        if (currentLapView != null) {
-            // Compute the lap time using the total time.
-            final long lapTime = DataModel.getDataModel().getCurrentLapTime(totalTime);
-
-            final LapItemHolder holder = (LapItemHolder) rv.getChildViewHolder(currentLapView);
-            holder.lapTime.setText(formatLapTime(lapTime, false));
-            holder.accumulatedTime.setText(formatAccumulatedTime(totalTime, false));
-        }
+    private static String formatLapTime(long time, String separator) {
+        return formatTime(Math.max(TEN_MINUTES, time), time, separator);
     }
 
-    /**
-     * Record a new lap and update this adapter to include it.
-     *
-     * @return a newly cleared lap
-     */
-    Lap addLap() {
-        final Lap lap = DataModel.getDataModel().addLap();
-
-        if (getItemCount() == 10) {
-            // 10 total laps indicates all items switch from 1 to 2 digit lap numbers.
-            notifyDataSetChanged();
-        } else {
-            // New current lap now exists.
-            notifyItemInserted(0);
-
-            // Prior current lap must be refreshed once with the true values in place.
+    /** Called once by the model listener for laps recorded here or from a notification. */
+    void onLapAdded() {
+        notifyItemInserted(0);
+        if (getItemCount() > 1) {
+            // The previous first row no longer has rounded top corners.
             notifyItemChanged(1);
         }
-
-        return lap;
-    }
-
-    /**
-     * Remove all recorded laps and update this adapter.
-     */
-    void clearLaps() {
-        // Clear the computed time lengths related to the old recorded laps.
-        mLastFormattedLapTimeLength = 0;
-        mLastFormattedAccumulatedTimeLength = 0;
-
-        notifyDataSetChanged();
     }
 
     /**
@@ -202,7 +141,7 @@ class LapsAdapter extends RecyclerView.Adapter<LapsAdapter.LapItemHolder> {
                 builder.append(lap.getLapNumber());
                 builder.append(separator);
                 final long lapTime = lap.getLapTime();
-                builder.append(formatTime(lapTime, lapTime, " "));
+                builder.append(formatLapTime(lapTime, ":"));
                 builder.append("\n");
             }
 
@@ -210,25 +149,11 @@ class LapsAdapter extends RecyclerView.Adapter<LapsAdapter.LapItemHolder> {
             builder.append(laps.size() + 1);
             builder.append(separator);
             final long lapTime = DataModel.getDataModel().getCurrentLapTime(totalTime);
-            builder.append(formatTime(lapTime, lapTime, " "));
+            builder.append(formatLapTime(lapTime, ":"));
             builder.append("\n");
         }
 
         return builder.toString();
-    }
-
-    /**
-     * @param lapCount the total number of recorded laps
-     * @param lapNumber the number of the lap being formatted
-     * @return e.g. "# 7" if {@code lapCount} less than 10; "# 07" if {@code lapCount} is 10 or more
-     */
-    @VisibleForTesting
-    String formatLapNumber(int lapCount, int lapNumber) {
-        if (lapCount < 10) {
-            return mContext.getString(R.string.lap_number_single_digit, lapNumber);
-        } else {
-            return mContext.getString(R.string.lap_number_double_digit, lapNumber);
-        }
     }
 
     /**
@@ -286,48 +211,6 @@ class LapsAdapter extends RecyclerView.Adapter<LapsAdapter.LapItemHolder> {
         sTimeBuilder.append(UiDataModel.getUiDataModel().getFormattedNumber(hundredths, 2));
 
         return sTimeBuilder.toString();
-    }
-
-    /**
-     * @param lapTime the lap time to be formatted
-     * @param isBinding if the lap time is requested so it can be bound avoid notifying of data
-     *                  set changes; they are not allowed to occur during bind
-     * @return a formatted version of the lap time
-     */
-    private String formatLapTime(long lapTime, boolean isBinding) {
-        // The longest lap dictates the way the given lapTime must be formatted.
-        final long longestLapTime = Math.max(DataModel.getDataModel().getLongestLapTime(), lapTime);
-        final String formattedTime = formatTime(longestLapTime, lapTime, LRM_SPACE);
-
-        // If the newly formatted lap time has altered the format, refresh all laps.
-        final int newLength = formattedTime.length();
-        if (!isBinding && mLastFormattedLapTimeLength != newLength) {
-            mLastFormattedLapTimeLength = newLength;
-            notifyDataSetChanged();
-        }
-
-        return formattedTime;
-    }
-
-    /**
-     * @param accumulatedTime the accumulated time to be formatted
-     * @param isBinding if the lap time is requested so it can be bound avoid notifying of data
-     *                  set changes; they are not allowed to occur during bind
-     * @return a formatted version of the accumulated time
-     */
-    private String formatAccumulatedTime(long accumulatedTime, boolean isBinding) {
-        final long totalTime = getStopwatch().getTotalTime();
-        final long longestAccumulatedTime = Math.max(totalTime, accumulatedTime);
-        final String formattedTime = formatTime(longestAccumulatedTime, accumulatedTime, LRM_SPACE);
-
-        // If the newly formatted accumulated time has altered the format, refresh all laps.
-        final int newLength = formattedTime.length();
-        if (!isBinding && mLastFormattedAccumulatedTimeLength != newLength) {
-            mLastFormattedAccumulatedTimeLength = newLength;
-            notifyDataSetChanged();
-        }
-
-        return formattedTime;
     }
 
     private Stopwatch getStopwatch() {

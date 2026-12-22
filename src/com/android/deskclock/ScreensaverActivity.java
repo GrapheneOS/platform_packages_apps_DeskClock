@@ -33,6 +33,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextClock;
 
+import com.android.deskclock.data.DataModel;
 import com.android.deskclock.events.Events;
 import com.android.deskclock.uidata.UiDataModel;
 
@@ -116,8 +117,8 @@ public class ScreensaverActivity extends BaseActivity {
 
         Utils.setClockIconTypeface(mMainClockView);
         Utils.setTimeFormat((TextClock) digitalClock, false);
-        Utils.setClockStyle(digitalClock, analogClock);
-        Utils.dimClockView(true, mMainClockView);
+        Utils.setScreensaverClockStyle(digitalClock, analogClock);
+        Utils.dimClockView(DataModel.getDataModel().getScreensaverNightModeOn(), mMainClockView);
         analogClock.enableSeconds(false);
 
         mContentView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LOW_PROFILE

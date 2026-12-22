@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="snooze_custom">Custom</string>
+    <string name="snooze_custom_current">Custom · %1$s</string>
+    <string name="duration_range">1–%1$d min</string>
+    <string name="duration_invalid">Enter 1 to %1$d minutes.</string>
+    <dimen name="duration_idle_corner">16dp</dimen>
+</resources>

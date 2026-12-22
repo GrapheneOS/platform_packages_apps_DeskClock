@@ -599,10 +599,8 @@ public class Utils {
         if (hours != 0) {
             return context.getString(R.string.hours_minutes_seconds, hours, minutes, seconds);
         }
-        if (minutes != 0) {
-            return context.getString(R.string.minutes_seconds, minutes, seconds);
-        }
-        return context.getString(R.string.seconds, seconds);
+        // Keep a minutes field even for sub-minute durations on both live displays.
+        return context.getString(R.string.minutes_seconds, minutes, seconds);
     }
 
     public static final class ClickAccessibilityDelegate extends AccessibilityDelegateCompat {

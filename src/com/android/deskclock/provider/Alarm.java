@@ -32,6 +32,7 @@ import com.android.deskclock.R;
 import com.android.deskclock.data.DataModel;
 import com.android.deskclock.data.Weekdays;
 
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.LinkedList;
 import java.util.List;
@@ -41,6 +42,10 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
      * Alarms start with an invalid id when it hasn't been saved to the database.
      */
     public static final long INVALID_ID = -1;
+
+    // Earlier parcels end with a 0/1 delete flag. Only dated alarms append an extra field.
+    private static final int PARCEL_DELETE_AFTER_USE = 1;
+    private static final int PARCEL_HAS_DATE = 2;
 
     /**
      * The default sort order for this table
@@ -59,7 +64,8 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
             VIBRATE,
             LABEL,
             RINGTONE,
-            DELETE_AFTER_USE
+            DELETE_AFTER_USE,
+            SCHEDULED_DATE
     };
 
     private static final String[] QUERY_ALARMS_WITH_INSTANCES_COLUMNS = {
@@ -72,6 +78,7 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
             ClockDatabaseHelper.ALARMS_TABLE_NAME + "." + LABEL,
             ClockDatabaseHelper.ALARMS_TABLE_NAME + "." + RINGTONE,
             ClockDatabaseHelper.ALARMS_TABLE_NAME + "." + DELETE_AFTER_USE,
+            ClockDatabaseHelper.ALARMS_TABLE_NAME + "." + SCHEDULED_DATE,
             ClockDatabaseHelper.INSTANCES_TABLE_NAME + "."
                     + ClockContract.InstancesColumns.ALARM_STATE,
             ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns._ID,
@@ -81,14 +88,15 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
             ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns.HOUR,
             ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns.MINUTES,
             ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns.LABEL,
-            ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns.VIBRATE
+            ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns.VIBRATE,
+            ClockDatabaseHelper.INSTANCES_TABLE_NAME + "." + ClockContract.InstancesColumns.RINGTONE
     };
 
     /**
      * These save calls to cursor.getColumnIndexOrThrow()
      * THEY MUST BE KEPT IN SYNC WITH ABOVE QUERY COLUMNS
      */
-    private static final int ID_INDEX = 0;
+    static final int ID_INDEX = 0;
     private static final int HOUR_INDEX = 1;
     private static final int MINUTES_INDEX = 2;
     private static final int DAYS_OF_WEEK_INDEX = 3;
@@ -97,18 +105,21 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
     private static final int LABEL_INDEX = 6;
     private static final int RINGTONE_INDEX = 7;
     private static final int DELETE_AFTER_USE_INDEX = 8;
-    private static final int INSTANCE_STATE_INDEX = 9;
-    public static final int INSTANCE_ID_INDEX = 10;
-    public static final int INSTANCE_YEAR_INDEX = 11;
-    public static final int INSTANCE_MONTH_INDEX = 12;
-    public static final int INSTANCE_DAY_INDEX = 13;
-    public static final int INSTANCE_HOUR_INDEX = 14;
-    public static final int INSTANCE_MINUTE_INDEX = 15;
-    public static final int INSTANCE_LABEL_INDEX = 16;
-    public static final int INSTANCE_VIBRATE_INDEX = 17;
+    private static final int SCHEDULED_DATE_INDEX = 9;
+    static final int INSTANCE_STATE_INDEX = 10;
+    public static final int INSTANCE_ID_INDEX = 11;
+    public static final int INSTANCE_YEAR_INDEX = 12;
+    public static final int INSTANCE_MONTH_INDEX = 13;
+    public static final int INSTANCE_DAY_INDEX = 14;
+    public static final int INSTANCE_HOUR_INDEX = 15;
+    public static final int INSTANCE_MINUTE_INDEX = 16;
+    public static final int INSTANCE_LABEL_INDEX = 17;
+    public static final int INSTANCE_VIBRATE_INDEX = 18;
+    static final int INSTANCE_RINGTONE_INDEX = 19;
 
-    private static final int COLUMN_COUNT = DELETE_AFTER_USE_INDEX + 1;
-    private static final int ALARM_JOIN_INSTANCE_COLUMN_COUNT = INSTANCE_VIBRATE_INDEX + 1;
+    private static final int COLUMN_COUNT = QUERY_COLUMNS.length;
+    private static final int ALARM_JOIN_INSTANCE_COLUMN_COUNT =
+            QUERY_ALARMS_WITH_INSTANCES_COLUMNS.length;
 
     public static ContentValues createContentValues(Alarm alarm) {
         ContentValues values = new ContentValues(COLUMN_COUNT);
@@ -123,6 +134,11 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         values.put(VIBRATE, alarm.vibrate ? 1 : 0);
         values.put(LABEL, alarm.label);
         values.put(DELETE_AFTER_USE, alarm.deleteAfterUse);
+        if (alarm.scheduledDate == null || alarm.daysOfWeek.isRepeating()) {
+            values.putNull(SCHEDULED_DATE);
+        } else {
+            values.put(SCHEDULED_DATE, alarm.scheduledDate.toEpochDay());
+        }
         if (alarm.alert == null) {
             // We want to put null, so default alarm changes
             values.putNull(RINGTONE);
@@ -280,6 +296,8 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
     public int hour;
     public int minutes;
     public Weekdays daysOfWeek;
+    /** Explicit one-time date, independent of the current time zone. Null means next occurrence. */
+    public LocalDate scheduledDate;
     public boolean vibrate;
     public String label;
     public Uri alert;
@@ -303,6 +321,22 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         this.deleteAfterUse = false;
     }
 
+    /** Snapshot for an asynchronous update. Weekdays, LocalDate, String and Uri are immutable. */
+    public Alarm(Alarm other) {
+        id = other.id;
+        enabled = other.enabled;
+        hour = other.hour;
+        minutes = other.minutes;
+        daysOfWeek = other.daysOfWeek;
+        scheduledDate = other.scheduledDate;
+        vibrate = other.vibrate;
+        label = other.label;
+        alert = other.alert;
+        deleteAfterUse = other.deleteAfterUse;
+        instanceState = other.instanceState;
+        instanceId = other.instanceId;
+    }
+
     public Alarm(Cursor c) {
         id = c.getLong(ID_INDEX);
         enabled = c.getInt(ENABLED_INDEX) == 1;
@@ -312,6 +346,9 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         vibrate = c.getInt(VIBRATE_INDEX) == 1;
         label = c.getString(LABEL_INDEX);
         deleteAfterUse = c.getInt(DELETE_AFTER_USE_INDEX) == 1;
+        if (!c.isNull(SCHEDULED_DATE_INDEX)) {
+            scheduledDate = LocalDate.ofEpochDay(c.getLong(SCHEDULED_DATE_INDEX));
+        }
 
         if (c.getColumnCount() == ALARM_JOIN_INSTANCE_COLUMN_COUNT) {
             instanceState = c.getInt(INSTANCE_STATE_INDEX);
@@ -336,7 +373,11 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         vibrate = p.readInt() == 1;
         label = p.readString();
         alert = p.readParcelable(null);
-        deleteAfterUse = p.readInt() == 1;
+        final int flags = p.readInt();
+        deleteAfterUse = (flags & PARCEL_DELETE_AFTER_USE) != 0;
+        if ((flags & PARCEL_HAS_DATE) != 0) {
+            scheduledDate = LocalDate.ofEpochDay(p.readLong());
+        }
     }
 
     /**
@@ -370,7 +411,11 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         p.writeInt(vibrate ? 1 : 0);
         p.writeString(label);
         p.writeParcelable(alert, flags);
-        p.writeInt(deleteAfterUse ? 1 : 0);
+        p.writeInt((deleteAfterUse ? PARCEL_DELETE_AFTER_USE : 0)
+                | (scheduledDate != null ? PARCEL_HAS_DATE : 0));
+        if (scheduledDate != null) {
+            p.writeLong(scheduledDate.toEpochDay());
+        }
     }
 
     public int describeContents() {
@@ -410,8 +455,32 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         }
     }
 
+    /** Reject elapsed dates and local times that Calendar would normalize across a DST gap. */
+    public boolean isScheduledDateValid(Calendar now) {
+        if (scheduledDate == null) {
+            return true;
+        }
+        if (daysOfWeek.isRepeating()) {
+            return false;
+        }
+        final Calendar trigger = getNextAlarmTime(now);
+        return trigger.after(now)
+                && trigger.get(Calendar.YEAR) == scheduledDate.getYear()
+                && trigger.get(Calendar.MONTH) == scheduledDate.getMonthValue() - 1
+                && trigger.get(Calendar.DAY_OF_MONTH) == scheduledDate.getDayOfMonth()
+                && trigger.get(Calendar.HOUR_OF_DAY) == hour
+                && trigger.get(Calendar.MINUTE) == minutes;
+    }
+
     public Calendar getNextAlarmTime(Calendar currentTime) {
         final Calendar nextInstanceTime = Calendar.getInstance(currentTime.getTimeZone());
+        if (scheduledDate != null && !daysOfWeek.isRepeating()) {
+            // Keep the chosen wall date even if it has passed. Only undated alarms roll forward.
+            nextInstanceTime.clear();
+            nextInstanceTime.set(scheduledDate.getYear(), scheduledDate.getMonthValue() - 1,
+                    scheduledDate.getDayOfMonth(), hour, minutes, 0);
+            return nextInstanceTime;
+        }
         nextInstanceTime.set(Calendar.YEAR, currentTime.get(Calendar.YEAR));
         nextInstanceTime.set(Calendar.MONTH, currentTime.get(Calendar.MONTH));
         nextInstanceTime.set(Calendar.DAY_OF_MONTH, currentTime.get(Calendar.DAY_OF_MONTH));

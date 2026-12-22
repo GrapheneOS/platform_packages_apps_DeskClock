@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Describes the frozen elapsed time on the stopwatch Live Update. -->
+    <string name="sw_notification_paused">Stopwatch paused</string>
+</resources>

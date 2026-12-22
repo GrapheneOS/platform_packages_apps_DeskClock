@@ -22,17 +22,17 @@ import static com.android.deskclock.NotificationUtils.TIMER_MODEL_NOTIFICATION_C
 import android.annotation.TargetApi;
 import android.app.AlarmManager;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
+import android.icu.text.MeasureFormat;
+import android.icu.util.Measure;
+import android.icu.util.MeasureUnit;
 import android.os.Build;
 import android.os.SystemClock;
 import androidx.annotation.DrawableRes;
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 import android.text.TextUtils;
 import android.widget.RemoteViews;
 
@@ -44,6 +44,7 @@ import com.android.deskclock.events.Events;
 import com.android.deskclock.timer.ExpiredTimersActivity;
 import com.android.deskclock.timer.TimerService;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -154,7 +155,7 @@ class TimerNotificationBuilder {
                 PendingIntent.getService(context, REQUEST_CODE_UPCOMING, showApp,
                         PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        final Builder notification = new NotificationCompat.Builder(
+        final Builder notification = LiveClockNotification.TIMER.newBuilder(
                 context, TIMER_MODEL_NOTIFICATION_CHANNEL_ID)
                         .setOngoing(true)
                         .setLocalOnly(true)
@@ -163,16 +164,35 @@ class TimerNotificationBuilder {
                         .setContentIntent(pendingShowApp)
                         .setPriority(Notification.PRIORITY_LOW)
                         .setCategory(NotificationCompat.CATEGORY_ALARM)
-                        .setSmallIcon(R.drawable.stat_notify_timer)
                         .setSortKey(nm.getTimerNotificationSortKey())
-                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                        .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
-                        .setColor(ContextCompat.getColor(context, R.color.default_background));
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
 
         for (Action action : actions) {
             notification.addAction(action);
         }
 
+        NotificationUtils.createChannel(context, TIMER_MODEL_NOTIFICATION_CHANNEL_ID);
+        // TimerModel sorts running timers by deadline ahead of all paused timers.
+        final Notification live;
+        if (running) {
+            final CharSequence title = count == 1 && (TextUtils.isEmpty(timer.getLabel())
+                    || timer.getLabel().trim().isEmpty())
+                    ? durationLabel(res, timer.getTotalLength()) : stateText;
+            live = LiveClockNotification.TIMER.buildLive(context, notification,
+                    TIMER_MODEL_NOTIFICATION_CHANNEL_ID, title, null, base);
+        } else {
+            // Match TimerTextController. A positive fraction counts as one second, but
+            // an exact boundary (e.g. 04:56.000) must not become 04:57 when paused.
+            final long ms = timer.getRemainingTime();
+            final long seconds = ms / SECOND_IN_MILLIS + (ms % SECOND_IN_MILLIS > 0 ? 1 : 0);
+            live = LiveClockNotification.TIMER.buildPaused(context, notification,
+                    TIMER_MODEL_NOTIFICATION_CHANNEL_ID, stateText, Duration.ofSeconds(seconds));
+        }
+        if (live != null) {
+            return live;
+        }
+
+        notification.setStyle(new NotificationCompat.DecoratedCustomViewStyle());
         if (Utils.isNOrLater()) {
             notification.setCustomContentView(buildChronometer(pname, base, running, stateText))
                     .setGroup(nm.getTimerNotificationGroupKey());
@@ -214,7 +234,6 @@ class TimerNotificationBuilder {
             }
         }
 
-        NotificationUtils.createChannel(context, TIMER_MODEL_NOTIFICATION_CHANNEL_ID);
         return notification.build();
     }
 
@@ -269,7 +288,7 @@ class TimerNotificationBuilder {
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
         final PendingIntent pendingFullScreen = Utils.pendingActivityIntent(context, fullScreen);
 
-        final Builder notification = new NotificationCompat.Builder(
+        final Builder notification = LiveClockNotification.TIMER.newBuilder(
                 context, FIRING_NOTIFICATION_CHANNEL_ID)
                         .setOngoing(true)
                         .setLocalOnly(true)
@@ -278,10 +297,8 @@ class TimerNotificationBuilder {
                         .setContentIntent(contentIntent)
                         .setPriority(Notification.PRIORITY_HIGH)
                         .setDefaults(Notification.DEFAULT_LIGHTS)
-                        .setSmallIcon(R.drawable.stat_notify_timer)
                         .setFullScreenIntent(pendingFullScreen, true)
-                        .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
-                        .setColor(ContextCompat.getColor(context, R.color.default_background));
+                        .setStyle(new NotificationCompat.DecoratedCustomViewStyle());
 
         for (Action action : actions) {
             notification.addAction(action);
@@ -354,7 +371,7 @@ class TimerNotificationBuilder {
                 PendingIntent.getService(context, REQUEST_CODE_MISSING, showApp,
                         PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        final Builder notification = new NotificationCompat.Builder(
+        final Builder notification = LiveClockNotification.TIMER.newBuilder(
                 context, TIMER_MODEL_NOTIFICATION_CHANNEL_ID)
                         .setLocalOnly(true)
                         .setShowWhen(false)
@@ -362,12 +379,10 @@ class TimerNotificationBuilder {
                         .setContentIntent(pendingShowApp)
                         .setPriority(Notification.PRIORITY_HIGH)
                         .setCategory(NotificationCompat.CATEGORY_ALARM)
-                        .setSmallIcon(R.drawable.stat_notify_timer)
                         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                         .setSortKey(nm.getTimerNotificationMissedSortKey())
                         .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
-                        .addAction(action)
-                        .setColor(ContextCompat.getColor(context, R.color.default_background));
+                        .addAction(action);
 
         if (Utils.isNOrLater()) {
             notification.setCustomContentView(buildChronometer(pname, base, true, stateText))
@@ -382,18 +397,38 @@ class TimerNotificationBuilder {
         return notification.build();
     }
 
-    /**
-     * @param timer the timer on which to base the chronometer display
-     * @return the time at which the chronometer will/did reach 0:00 in realtime
-     */
-    private static long getChronometerBase(Timer timer) {
-        // The in-app timer display rounds *up* to the next second for positive timer values. Mirror
-        // that behavior in the notification's Chronometer by padding in an extra second as needed.
-        final long remaining = timer.getRemainingTime();
-        final long adjustedRemaining = remaining < 0 ? remaining : remaining + SECOND_IN_MILLIS;
+    /** The name stays stable as the countdown ticks. Use the localized narrow units. */
+    private static String durationLabel(Resources res, long duration) {
+        final String timer = res.getString(R.string.timer_notification_label);
+        if (duration < SECOND_IN_MILLIS) {
+            return timer;
+        }
+        final MeasureFormat format = MeasureFormat.getInstance(
+                res.getConfiguration().getLocales().get(0), MeasureFormat.FormatWidth.NARROW);
+        final long seconds = duration / SECOND_IN_MILLIS;
+        final List<Measure> parts = new ArrayList<>(3);
+        if (seconds >= 3600) {
+            parts.add(new Measure(seconds / 3600, MeasureUnit.HOUR));
+        }
+        if (seconds / 60 % 60 != 0) {
+            parts.add(new Measure(seconds / 60 % 60, MeasureUnit.MINUTE));
+        }
+        if (seconds % 60 != 0) {
+            parts.add(new Measure(seconds % 60, MeasureUnit.SECOND));
+        }
+        return res.getString(R.string.timer_duration_label,
+                format.formatMeasures(parts.toArray(new Measure[0])), timer);
+    }
 
-        // Chronometer will/did reach 0:00 adjustedRemaining milliseconds from now.
-        return SystemClock.elapsedRealtime() + adjustedRemaining;
+    /** Returns the notification display base in elapsed realtime, not the scheduled alarm time. */
+    private static long getChronometerBase(Timer timer) {
+        final long deadline = timer.isPaused() || timer.isReset()
+                ? SystemClock.elapsedRealtime() + timer.getRemainingTime()
+                : timer.getExpirationTime();
+
+        // The countdown Chronometer rounds down. Keep the same display offset after expiry
+        // so both surfaces report completed seconds overdue.
+        return deadline + SECOND_IN_MILLIS;
     }
 
     @TargetApi(Build.VERSION_CODES.N)

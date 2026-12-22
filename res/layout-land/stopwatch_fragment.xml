@@ -14,49 +14,31 @@
      limitations under the License.
 -->
 
-<LinearLayout
+<com.android.deskclock.stopwatch.StopwatchLapLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:baselineAligned="false"
+    android:clipChildren="false"
     android:orientation="horizontal">
 
-    <!-- Left gutter. -->
-    <Space
+    <FrameLayout
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:id="@+id/stopwatch_time_wrapper"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="@integer/gutter_width_percent" />
+        android:layout_weight="1"
+        android:padding="4dp">
 
-    <!-- Guttered content. -->
-    <com.android.deskclock.stopwatch.StopwatchLandscapeLayout
+        <include layout="@layout/stopwatch_time" />
+
+    </FrameLayout>
+
+    <include
+        layout="@layout/stopwatch_history"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="@integer/guttered_content_width_percent"
-        android:paddingBottom="@dimen/fab_height">
+        android:layout_weight="1" />
 
-        <FrameLayout
-            android:id="@+id/stopwatch_time_wrapper"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center">
-
-            <include layout="@layout/stopwatch_time" />
-
-        </FrameLayout>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/laps_list"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingBottom="@dimen/fab_height" />
-
-    </com.android.deskclock.stopwatch.StopwatchLandscapeLayout>
-
-    <!-- Right gutter. -->
-    <Space
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="@integer/gutter_width_percent" />
-
-</LinearLayout>
+</com.android.deskclock.stopwatch.StopwatchLapLayout>

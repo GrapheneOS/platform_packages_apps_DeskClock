@@ -498,7 +498,7 @@ public class AlarmActivity extends BaseActivity
         getAlertAnimator(mSnoozeButton, R.string.alarm_alert_snoozed_text, infoText,
                 accessibilityText, colorAccent, colorAccent).start();
 
-        AlarmStateManager.setSnoozeState(this, mAlarmInstance, false /* showToast */);
+        AlarmStateManager.setSnoozeState(this, mAlarmInstance);
 
         Events.sendAlarmEvent(R.string.action_snooze, R.string.label_deskclock);
 

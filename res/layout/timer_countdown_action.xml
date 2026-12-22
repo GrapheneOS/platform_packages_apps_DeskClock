@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/reset_add"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="10dp"
+        android:minWidth="0dp"
+        android:paddingHorizontal="6dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:contentDescription="@string/timer_plus_one"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textAllCaps="false"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurface"
+        app:backgroundTint="?attr/colorSurfaceContainerHighest"
+        app:cornerRadius="28dp"
+        app:icon="@drawable/ic_add_white_24dp"
+        app:iconGravity="textStart"
+        app:iconPadding="4dp"
+        app:iconSize="20dp"
+        app:iconTint="?attr/colorOnSurface" />
+
+    <ImageButton
+        android:id="@+id/timer_card_primary"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_weight="1"
+        android:contentDescription="@string/timer_start"
+        android:scaleType="center"
+        android:background="@drawable/timer_card_primary"
+        android:src="@drawable/ic_pause_play"
+        android:tint="?attr/colorOnPrimary" />
+</LinearLayout>

@@ -16,8 +16,6 @@
 
 package com.android.deskclock.alarms.dataadapter;
 
-import android.os.Bundle;
-
 import com.android.deskclock.ItemAdapter;
 import com.android.deskclock.alarms.AlarmTimeClickHandler;
 import com.android.deskclock.provider.Alarm;
@@ -25,10 +23,8 @@ import com.android.deskclock.provider.AlarmInstance;
 
 public class AlarmItemHolder extends ItemAdapter.ItemHolder<Alarm> {
 
-    private static final java.lang.String EXPANDED_KEY = "expanded";
     private final AlarmInstance mAlarmInstance;
     private final AlarmTimeClickHandler mAlarmTimeClickHandler;
-    private boolean mExpanded;
 
     public AlarmItemHolder(Alarm alarm, AlarmInstance alarmInstance,
             AlarmTimeClickHandler alarmTimeClickHandler) {
@@ -39,8 +35,7 @@ public class AlarmItemHolder extends ItemAdapter.ItemHolder<Alarm> {
 
     @Override
     public int getItemViewType() {
-        return isExpanded() ?
-                ExpandedAlarmViewHolder.VIEW_TYPE : CollapsedAlarmViewHolder.VIEW_TYPE;
+        return CollapsedAlarmViewHolder.VIEW_TYPE;
     }
 
     public AlarmTimeClickHandler getAlarmTimeClickHandler() {
@@ -49,35 +44,5 @@ public class AlarmItemHolder extends ItemAdapter.ItemHolder<Alarm> {
 
     public AlarmInstance getAlarmInstance() {
         return mAlarmInstance;
-    }
-
-    public void expand() {
-        if (!isExpanded()) {
-            mExpanded = true;
-            notifyItemChanged();
-        }
-    }
-
-    public void collapse() {
-        if (isExpanded()) {
-            mExpanded = false;
-            notifyItemChanged();
-        }
-    }
-
-    public boolean isExpanded() {
-        return mExpanded;
-    }
-
-    @Override
-    public void onSaveInstanceState(Bundle bundle) {
-        super.onSaveInstanceState(bundle);
-        bundle.putBoolean(EXPANDED_KEY, mExpanded);
-    }
-
-    @Override
-    public void onRestoreInstanceState(Bundle bundle) {
-        super.onRestoreInstanceState(bundle);
-        mExpanded = bundle.getBoolean(EXPANDED_KEY);
     }
 }

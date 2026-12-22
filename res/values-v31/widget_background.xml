@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <color name="widget_light_accent">@android:color/system_accent1_100</color>
+    <color name="widget_dark_accent">@android:color/system_accent1_800</color>
+</resources>

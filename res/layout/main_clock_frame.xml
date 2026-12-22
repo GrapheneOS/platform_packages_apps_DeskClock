@@ -14,67 +14,43 @@
      limitations under the License.
 -->
 
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_horizontal">
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
 
-    <!-- Left gutter. -->
-    <Space
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="@integer/gutter_width_percent" />
-
-    <LinearLayout
-        android:layout_width="0dp"
+    <com.android.deskclock.AnalogClock
+        android:id="@+id/analog_clock"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="@integer/guttered_content_width_percent"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_marginStart="@dimen/analog_clock_margin"
+        android:layout_marginTop="@dimen/circle_margin_top"
+        android:layout_marginEnd="@dimen/analog_clock_margin"
+        android:layout_marginBottom="12dp" />
 
-        <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+    <com.android.deskclock.widget.AutoSizingTextClock
+        android:id="@+id/digital_clock"
+        style="@style/clock_display_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:paddingTop="@dimen/main_clock_digital_padding"
+        android:singleLine="true"
+        android:textSize="@dimen/main_clock_digital_font_size" />
 
-            <com.android.deskclock.AnalogClock
-                android:id="@+id/analog_clock"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/analog_clock_margin"
-                android:layout_marginLeft="@dimen/analog_clock_margin"
-                android:layout_marginRight="@dimen/analog_clock_margin"
-                android:layout_marginStart="@dimen/analog_clock_margin"
-                android:layout_marginTop="@dimen/circle_margin_top" />
+    <include layout="@layout/world_clock_details" />
 
-            <com.android.deskclock.widget.AutoSizingTextClock
-                android:id="@+id/digital_clock"
-                style="@style/display_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="none"
-                android:includeFontPadding="false"
-                android:paddingTop="@dimen/main_clock_digital_padding"
-                android:singleLine="true"
-                android:textSize="@dimen/main_clock_digital_font_size" />
-
-        </FrameLayout>
-
-        <include layout="@layout/date_and_next_alarm_time" />
-
-        <View
-            android:id="@+id/hairline"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/hairline_height"
-            android:layout_marginTop="24dp"
-            android:background="@color/hairline" />
-    </LinearLayout>
-
-    <!-- Right gutter. -->
-    <Space
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="@integer/gutter_width_percent" />
-
+    <TextView
+        android:id="@+id/clock_cities_heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp"
+        android:accessibilityHeading="true"
+        android:paddingStart="@dimen/clock_city_inset"
+        android:text="@string/cities_activity_title"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

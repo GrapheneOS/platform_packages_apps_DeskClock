@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <color name="analog_face_surface">@color/clock_widget_surface</color>
+    <color name="clock_widget_surface">#E6F4D7</color>
+    <color name="clock_widget_on_surface">#1B2117</color>
+    <color name="clock_widget_secondary">#485044</color>
+    <color name="clock_widget_accent">#375F25</color>
+    <color name="scallop_minute">#54812F</color>
+    <color name="clock_widget_accent_container">#D4EDBB</color>
+    <color name="clock_widget_on_accent_container">#102C09</color>
+    <dimen name="clock_widget_radius">28dp</dimen>
+</resources>

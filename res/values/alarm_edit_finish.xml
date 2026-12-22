@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="alarm_editor_title">Edit alarm</string>
+    <string name="alarm_edit_time">Edit time</string>
+    <string name="alarm_edit_finish">Save</string>
+    <string name="alarm_schedule_label">Schedule</string>
+    <string name="alarm_one_time_label">One-time alarm</string>
+    <string name="alarm_schedule_off">Off</string>
+    <string name="alarm_schedule_action">Schedule alarm</string>
+    <string name="alarm_change_date">Change date</string>
+    <string name="alarm_clear_date">Clear date</string>
+    <string name="alarm_upcoming_label">Upcoming alarm</string>
+    <string name="alarm_disabled_label">Alarm off</string>
+    <string name="alarm_date_once">Choose a date</string>
+    <string name="alarm_replace_repeat">Ring once instead of weekly</string>
+    <string name="alarm_future_time">Choose a future date or time.</string>
+    <string name="alarm_date_elapsed">Alarm saved off. Choose a future date or time.</string>
+</resources>

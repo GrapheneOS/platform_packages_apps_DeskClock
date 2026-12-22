@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Advance one interval. The last line disappears under the opposite rim. -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="pathData"
+    android:valueType="pathType"
+    android:duration="480"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:valueFrom="M12,2.2 C6.59,2.2 2.2,6.59 2.2,12 C2.2,17.41 6.59,21.8 12,21.8
+        M12,2.2 C9.68,2.2 7.8,6.59 7.8,12 C7.8,17.41 9.68,21.8 12,21.8
+        M12,2.2 C14.32,2.2 16.2,6.59 16.2,12 C16.2,17.41 14.32,21.8 12,21.8"
+    android:valueTo="M12,2.2 C9.68,2.2 7.8,6.59 7.8,12 C7.8,17.41 9.68,21.8 12,21.8
+        M12,2.2 C14.32,2.2 16.2,6.59 16.2,12 C16.2,17.41 14.32,21.8 12,21.8
+        M12,2.2 C17.41,2.2 21.8,6.59 21.8,12 C21.8,17.41 17.41,21.8 12,21.8" />

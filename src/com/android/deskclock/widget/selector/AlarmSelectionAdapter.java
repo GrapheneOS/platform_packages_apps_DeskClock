@@ -24,6 +24,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
+import com.android.deskclock.AlarmUtils;
 import com.android.deskclock.R;
 import com.android.deskclock.data.DataModel;
 import com.android.deskclock.data.Weekdays;
@@ -57,10 +58,14 @@ public class AlarmSelectionAdapter extends ArrayAdapter<AlarmSelection> {
 
         final TextView alarmLabel = (TextView) row.findViewById(R.id.label);
         alarmLabel.setText(alarm.label);
+        alarmLabel.setVisibility(alarm.label == null || alarm.label.isEmpty()
+                ? View.GONE : View.VISIBLE);
 
         // find days when alarm is firing
         final String daysOfWeek;
-        if (!alarm.daysOfWeek.isRepeating()) {
+        if (alarm.scheduledDate != null) {
+            daysOfWeek = AlarmUtils.getDateLabel(context, alarm.scheduledDate);
+        } else if (!alarm.daysOfWeek.isRepeating()) {
             daysOfWeek = Alarm.isTomorrow(alarm, Calendar.getInstance()) ?
                     context.getResources().getString(R.string.alarm_tomorrow) :
                     context.getResources().getString(R.string.alarm_today);

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/timer_label"
+    style="@style/Widget.Material3.Button.TextButton"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:ellipsize="end"
+    android:gravity="start|center_vertical"
+    android:paddingStart="10dp"
+    android:paddingEnd="4dp"
+    android:hint="@string/timer_countdown_add_label"
+    android:maxLines="1"
+    android:minHeight="@dimen/touch_target_min_size"
+    android:minWidth="@dimen/touch_target_min_size"
+    android:textAllCaps="false"
+    android:textColor="?attr/colorOnSurfaceVariant"
+    android:textColorHint="?attr/colorOnSurfaceVariant" />

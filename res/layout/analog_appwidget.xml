@@ -16,8 +16,8 @@
 
 <AnalogClock xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/analog_appwidget"
-    android:dial="@drawable/appwidget_clock_dial"
-    android:hand_hour="@drawable/appwidget_clock_hour"
-    android:hand_minute="@drawable/appwidget_clock_minute"
+    android:dial="@drawable/widget_analog_dial"
+    android:hand_hour="@drawable/widget_scallop_hour"
+    android:hand_minute="@drawable/widget_scallop_minute"
     android:layout_width="match_parent"
     android:layout_height="match_parent" />

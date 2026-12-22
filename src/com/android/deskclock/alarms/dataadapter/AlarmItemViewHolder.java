@@ -16,13 +16,18 @@
 
 package com.android.deskclock.alarms.dataadapter;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.CompoundButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.android.deskclock.AlarmUtils;
+import com.android.deskclock.AnimatorUtils;
 import com.android.deskclock.ItemAdapter;
 import com.android.deskclock.ItemAnimator;
 import com.android.deskclock.R;
@@ -47,19 +52,27 @@ public abstract class AlarmItemViewHolder extends ItemAdapter.ItemViewHolder<Ala
     public static final float ANIM_LONG_DELAY_INCREMENT_MULTIPLIER =
             1f - ANIM_STANDARD_DELAY_MULTIPLIER - ANIM_SHORT_DURATION_MULTIPLIER;
 
-    public static final String ANIMATE_REPEAT_DAYS = "ANIMATE_REPEAT_DAYS";
-
     public final TextTime clock;
     public final CompoundButton onOff;
-    public final ImageView arrow;
     public final TextView preemptiveDismissButton;
 
     public AlarmItemViewHolder(View itemView) {
         super(itemView);
 
         clock = (TextTime) itemView.findViewById(R.id.digital_clock);
+        // Apply once per holder so rebinding and expanding keep the same time position.
+        final int timeInset = itemView.getResources().getDimensionPixelSize(
+                R.dimen.alarm_time_extra_inset);
+        clock.setPaddingRelative(clock.getPaddingStart() + timeInset, clock.getPaddingTop(),
+                clock.getPaddingEnd(), clock.getPaddingBottom());
+        if (itemView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            final ViewGroup.MarginLayoutParams card =
+                    (ViewGroup.MarginLayoutParams) itemView.getLayoutParams();
+            card.bottomMargin += itemView.getResources().getDimensionPixelSize(
+                    R.dimen.alarm_card_extra_gap);
+        }
+
         onOff = (CompoundButton) itemView.findViewById(R.id.onoff);
-        arrow = (ImageView) itemView.findViewById(R.id.arrow);
         preemptiveDismissButton =
                 (TextView) itemView.findViewById(R.id.preemptive_dismiss_button);
         preemptiveDismissButton.setOnClickListener(new View.OnClickListener() {
@@ -71,13 +84,16 @@ public abstract class AlarmItemViewHolder extends ItemAdapter.ItemViewHolder<Ala
                 }
             }
         });
-        onOff.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean checked) {
-                getItemHolder().getAlarmTimeClickHandler().setAlarmEnabled(
-                        getItemHolder().item, checked);
+        onOff.setOnCheckedChangeListener((button, checked) -> {
+            final AlarmItemHolder holder = getItemHolder();
+            if (holder != null && holder.item.enabled != checked) {
+                onAlarmToggled(holder, checked);
             }
         });
+    }
+
+    protected void onAlarmToggled(AlarmItemHolder holder, boolean checked) {
+        holder.getAlarmTimeClickHandler().setAlarmEnabled(holder.item, checked);
     }
 
     @Override
@@ -93,6 +109,27 @@ public abstract class AlarmItemViewHolder extends ItemAdapter.ItemViewHolder<Ala
         if (onOff.isChecked() != alarm.enabled) {
             onOff.setChecked(alarm.enabled);
         }
+    }
+
+    // The schedule sits above the time only in the collapsed card. Move the
+    // incoming header from the previous layout while the card changes height.
+    protected final Animator alarmHeaderMotion(AlarmItemViewHolder previous, long duration) {
+        final AnimatorSet motion = new AnimatorSet();
+        motion.playTogether(
+                ObjectAnimator.ofFloat(clock, View.TRANSLATION_Y,
+                        previous.clock.getY() - clock.getTop(), 0f),
+                ObjectAnimator.ofFloat(onOff, View.TRANSLATION_Y,
+                        previous.onOff.getY() - onOff.getTop(), 0f));
+        motion.setDuration(duration);
+        motion.setInterpolator(AnimatorUtils.INTERPOLATOR_FAST_OUT_SLOW_IN);
+        motion.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                clock.setTranslationY(0f);
+                onOff.setTranslationY(0f);
+            }
+        });
+        return motion;
     }
 
     protected void bindClock(Alarm alarm) {

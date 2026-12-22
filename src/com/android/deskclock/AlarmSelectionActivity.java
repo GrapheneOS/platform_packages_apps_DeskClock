@@ -16,24 +16,24 @@
 package com.android.deskclock;
 
 import android.app.Activity;
-import android.app.ListActivity;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.view.View;
-import android.widget.Button;
-import android.widget.ListView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.deskclock.provider.Alarm;
 import com.android.deskclock.widget.selector.AlarmSelection;
 import com.android.deskclock.widget.selector.AlarmSelectionAdapter;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class AlarmSelectionActivity extends ListActivity {
+public class AlarmSelectionActivity extends AppCompatActivity {
 
     /** Used by default when an invalid action provided. */
     private static final int ACTION_INVALID = -1;
@@ -44,9 +44,7 @@ public class AlarmSelectionActivity extends ListActivity {
     public static final String EXTRA_ACTION = "com.android.deskclock.EXTRA_ACTION";
     public static final String EXTRA_ALARMS = "com.android.deskclock.EXTRA_ALARMS";
 
-    private final List<AlarmSelection> mSelections = new ArrayList<>();
-
-    private int mAction;
+    private AlertDialog mDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,44 +57,43 @@ public class AlarmSelectionActivity extends ListActivity {
         // then we only show those alarms with that time
 
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.selection_layout);
-
-        final Button cancelButton = (Button) findViewById(R.id.cancel_button);
-        cancelButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
 
         final Intent intent = getIntent();
         final Parcelable[] alarmsFromIntent = intent.getParcelableArrayExtra(EXTRA_ALARMS);
-        mAction = intent.getIntExtra(EXTRA_ACTION, ACTION_INVALID);
-
-        // reading alarms from intent
-        // PickSelection is started only if there are more than 1 relevant alarm
-        // so no need to check if alarmsFromIntent is empty
-        for (Parcelable parcelable : alarmsFromIntent) {
-            final Alarm alarm = (Alarm) parcelable;
-
-            // filling mSelections that go into the UI picker list
-            final String label = String.format(Locale.US, "%d %02d", alarm.hour, alarm.minutes);
-            mSelections.add(new AlarmSelection(label, alarm));
+        final int action = intent.getIntExtra(EXTRA_ACTION, ACTION_INVALID);
+        if (action != ACTION_DISMISS || alarmsFromIntent == null || alarmsFromIntent.length == 0) {
+            finish();
+            return;
         }
 
-        setListAdapter(new AlarmSelectionAdapter(this, R.layout.alarm_row, mSelections));
+        final List<AlarmSelection> selections = new ArrayList<>(alarmsFromIntent.length);
+        for (Parcelable parcelable : alarmsFromIntent) {
+            final Alarm alarm = (Alarm) parcelable;
+            final String label = String.format(Locale.US, "%d %02d", alarm.hour, alarm.minutes);
+            selections.add(new AlarmSelection(label, alarm));
+        }
+
+        final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        final AlarmSelectionAdapter adapter =
+                new AlarmSelectionAdapter(builder.getContext(), R.layout.alarm_row, selections);
+        mDialog = builder.setTitle(R.string.dismiss_alarm)
+                .setAdapter(adapter, (dialog, position) -> {
+                    final Alarm alarm = selections.get(position).getAlarm();
+                    new ProcessAlarmActionAsync(alarm, this, action).execute();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        mDialog.setOnDismissListener(dialog -> finish());
+        mDialog.show();
     }
 
     @Override
-    public void onListItemClick(ListView l, View v, int position, long id) {
-        super.onListItemClick(l, v, position, id);
-        // id corresponds to mSelections id because the view adapter used mSelections
-        final AlarmSelection selection = mSelections.get((int) id);
-        final Alarm alarm = selection.getAlarm();
-        if (alarm != null) {
-            new ProcessAlarmActionAsync(alarm, this, mAction).execute();
+    protected void onDestroy() {
+        if (mDialog != null) {
+            mDialog.setOnDismissListener(null);
+            mDialog.dismiss();
         }
-        finish();
+        super.onDestroy();
     }
 
     private static class ProcessAlarmActionAsync extends AsyncTask<Void, Void, Void> {

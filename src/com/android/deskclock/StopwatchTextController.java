@@ -21,6 +21,8 @@ import android.widget.TextView;
 
 import com.android.deskclock.uidata.UiDataModel;
 
+import java.text.DecimalFormatSymbols;
+
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 import static android.text.format.DateUtils.SECOND_IN_MILLIS;
@@ -32,12 +34,22 @@ public final class StopwatchTextController {
 
     private final TextView mMainTextView;
     private final TextView mHundredthsTextView;
+    private final String[] mFractions = new String[100];
 
     private long mLastTime = Long.MIN_VALUE;
 
     public StopwatchTextController(TextView mainTextView, TextView hundredthsTextView) {
         mMainTextView = mainTextView;
         mHundredthsTextView = hundredthsTextView;
+
+        // Cache the localized separator and digits once per display, outside the redraw loop.
+        final char separator = DecimalFormatSymbols.getInstance(
+                mainTextView.getResources().getConfiguration().getLocales().get(0))
+                .getDecimalSeparator();
+        final UiDataModel ui = UiDataModel.getUiDataModel();
+        for (int i = 0; i < mFractions.length; i++) {
+            mFractions[i] = separator + ui.getFormattedNumber(i, 2);
+        }
     }
 
     public void setTimeString(long accumulatedTime) {
@@ -56,8 +68,7 @@ public final class StopwatchTextController {
         final int seconds = (int) (remainder / SECOND_IN_MILLIS);
         remainder = (int) (remainder % SECOND_IN_MILLIS);
 
-        mHundredthsTextView.setText(UiDataModel.getUiDataModel().getFormattedNumber(
-                remainder / 10, 2));
+        mHundredthsTextView.setText(mFractions[remainder / 10]);
 
         // Avoid unnecessary computations and garbage creation if seconds have not changed since
         // last layout pass.

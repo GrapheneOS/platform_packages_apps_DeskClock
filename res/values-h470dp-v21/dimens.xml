@@ -22,5 +22,6 @@ values can be used elsewhere in clock layouts. -->
 
     <!-- Lollipop and later normal floating action button container height. -->
     <dimen name="fab_height">88dp</dimen>
+    <dimen name="clock_action_clearance">88dp</dimen>
 
 </resources>

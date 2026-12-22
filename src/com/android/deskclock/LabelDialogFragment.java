@@ -41,6 +41,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.android.deskclock.data.DataModel;
 import com.android.deskclock.data.Timer;
 import com.android.deskclock.provider.Alarm;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
 
@@ -129,10 +130,10 @@ public class LabelDialogFragment extends DialogFragment {
             label = savedInstanceState.getString(ARG_LABEL, label);
         }
 
-        final AlertDialog dialog = new AlertDialog.Builder(getActivity())
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.label)
                 .setPositiveButton(android.R.string.ok, new OkListener())
                 .setNegativeButton(android.R.string.cancel, null /* listener */)
-                .setMessage(R.string.label)
                 .create();
         final Context context = dialog.getContext();
 

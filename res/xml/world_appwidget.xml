@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/world_widget_description"
+    android:configure="com.android.alarmclock.WidgetBackgroundActivity"
+    android:widgetFeatures="reconfigurable"
+    android:initialLayout="@layout/loading_widget"
+    android:minHeight="110dp"
+    android:minWidth="250dp"
+    android:minResizeHeight="90dp"
+    android:minResizeWidth="220dp"
+    android:previewLayout="@layout/world_appwidget"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

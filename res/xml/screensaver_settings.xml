@@ -14,20 +14,32 @@
 
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/app_label">
 
-    <ListPreference
-        android:defaultValue="@string/default_clock_style"
-        android:dialogTitle="@string/clock_style"
-        android:entries="@array/clock_style_entries"
-        android:entryValues="@array/clock_style_values"
-        android:key="screensaver_clock_style"
-        android:title="@string/clock_style" />
+    <PreferenceCategory
+        app:layout="@layout/clock_setting_heading"
+        android:title="@string/menu_item_night_mode">
+        <ListPreference
+            android:icon="@drawable/ic_tab_clock_static"
+            app:layout="@layout/clock_setting_top"
+            app:singleLineTitle="false"
+            android:defaultValue="@string/default_clock_style"
+            android:dialogTitle="@string/clock_style"
+            android:entries="@array/clock_style_entries"
+            android:entryValues="@array/clock_style_values"
+            android:key="screensaver_clock_style"
+            android:title="@string/clock_style" />
 
-    <CheckBoxPreference
-        android:defaultValue="true"
-        android:key="screensaver_night_mode"
-        android:summary="@string/night_mode_summary"
-        android:title="@string/night_mode_title" />
+        <SwitchPreferenceCompat
+            app:widgetLayout="@layout/clock_setting_switch"
+            android:icon="@drawable/ic_setting_night"
+            app:layout="@layout/clock_setting_bottom"
+            app:singleLineTitle="false"
+            android:defaultValue="true"
+            android:key="screensaver_night_mode"
+            android:summary="@string/night_mode_summary"
+            android:title="@string/night_mode_title" />
+    </PreferenceCategory>
 
 </PreferenceScreen>

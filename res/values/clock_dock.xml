@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <style name="ClockDockWidth">
+        <item name="android:layout_width">match_parent</item>
+    </style>
+    <style name="ClockDockLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">10.5sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <dimen name="clock_dock_margin">8dp</dimen>
+</resources>

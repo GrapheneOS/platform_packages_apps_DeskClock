@@ -21,7 +21,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,18 +34,17 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.deskclock.alarms.AlarmTimeClickHandler;
+import com.android.deskclock.alarms.AlarmTimePicker;
 import com.android.deskclock.alarms.AlarmUpdateHandler;
 import com.android.deskclock.alarms.ScrollHandler;
-import com.android.deskclock.alarms.TimePickerDialogFragment;
 import com.android.deskclock.alarms.dataadapter.AlarmItemHolder;
 import com.android.deskclock.alarms.dataadapter.CollapsedAlarmViewHolder;
-import com.android.deskclock.alarms.dataadapter.ExpandedAlarmViewHolder;
+import com.android.deskclock.data.DataModel;
 import com.android.deskclock.provider.Alarm;
 import com.android.deskclock.provider.AlarmInstance;
 import com.android.deskclock.uidata.UiDataModel;
 import com.android.deskclock.widget.EmptyViewController;
 import com.android.deskclock.widget.toast.SnackbarManager;
-import com.android.deskclock.widget.toast.ToastManager;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -61,17 +59,17 @@ import static com.android.deskclock.uidata.UiDataModel.Tab.ALARMS;
 public final class AlarmClockFragment extends DeskClockFragment implements
         LoaderManager.LoaderCallbacks<Cursor>,
         ScrollHandler,
-        TimePickerDialogFragment.OnTimeSetListener {
+        AlarmTimePicker.OnTimeSetListener {
 
     // This extra is used when receiving an intent to create an alarm, but no alarm details
     // have been passed in, so the alarm page should start the process of creating a new alarm.
     public static final String ALARM_CREATE_NEW_INTENT_EXTRA = "deskclock.create.new";
 
-    // This extra is used when receiving an intent to scroll to specific alarm. If alarm
-    // can not be found, and toast message will pop up that the alarm has be deleted.
+    // Scroll to an alarm or show the missing-alarm snackbar if it has been deleted.
     public static final String SCROLL_TO_ALARM_INTENT_EXTRA = "deskclock.scroll.to.alarm";
 
-    private static final String KEY_EXPANDED_ID = "expandedId";
+    private static final String KEY_SCROLL_ID = "scrollAlarmId";
+    private static final String KEY_OPEN_EDITOR = "openAfterScroll";
 
     // Updates "Today/Tomorrow" in the UI when midnight passes.
     private final Runnable mMidnightUpdater = new MidnightRunnable();
@@ -82,9 +80,12 @@ public final class AlarmClockFragment extends DeskClockFragment implements
 
     // Data
     private Loader mCursorLoader;
-    private long mScrollToAlarmId = Alarm.INVALID_ID;
-    private long mExpandedAlarmId = Alarm.INVALID_ID;
+    // AlarmUpdateHandler supplies newly created IDs from its background task.
+    private volatile long mScrollToAlarmId = Alarm.INVALID_ID;
+    private boolean mOpenAfterScroll;
+    private boolean mAlarmsLoaded;
     private long mCurrentUpdateToken;
+    private Cursor mLastCursor;
 
     // Controllers
     private ItemAdapter<AlarmItemHolder> mItemAdapter;
@@ -105,7 +106,8 @@ public final class AlarmClockFragment extends DeskClockFragment implements
         super.onCreate(savedState);
         mCursorLoader = LoaderManager.getInstance(this).initLoader(0, null, this);
         if (savedState != null) {
-            mExpandedAlarmId = savedState.getLong(KEY_EXPANDED_ID, Alarm.INVALID_ID);
+            mScrollToAlarmId = savedState.getLong(KEY_SCROLL_ID, Alarm.INVALID_ID);
+            mOpenAfterScroll = savedState.getBoolean(KEY_OPEN_EDITOR);
         }
     }
 
@@ -133,44 +135,16 @@ public final class AlarmClockFragment extends DeskClockFragment implements
         final Drawable noAlarms = Utils.getVectorDrawable(context, R.drawable.ic_noalarms);
         emptyView.setCompoundDrawablesWithIntrinsicBounds(null, noAlarms, null, null);
         mEmptyViewController = new EmptyViewController(mMainLayout, mRecyclerView, emptyView);
-        mAlarmTimeClickHandler = new AlarmTimeClickHandler(this, savedState, mAlarmUpdateHandler,
-                this);
+        mAlarmTimeClickHandler = new AlarmTimeClickHandler(this, mAlarmUpdateHandler);
 
+        mAlarmsLoaded = false;
+        mLastCursor = null;
+        ++mCurrentUpdateToken;
         mItemAdapter = new ItemAdapter<>();
         mItemAdapter.setHasStableIds();
         mItemAdapter.withViewTypes(new CollapsedAlarmViewHolder.Factory(inflater),
-                null, CollapsedAlarmViewHolder.VIEW_TYPE);
-        mItemAdapter.withViewTypes(new ExpandedAlarmViewHolder.Factory(context),
-                null, ExpandedAlarmViewHolder.VIEW_TYPE);
-        mItemAdapter.setOnItemChangedListener(new ItemAdapter.OnItemChangedListener() {
-            @Override
-            public void onItemChanged(ItemAdapter.ItemHolder<?> holder) {
-                if (((AlarmItemHolder) holder).isExpanded()) {
-                    if (mExpandedAlarmId != holder.itemId) {
-                        // Collapse the prior expanded alarm.
-                        final AlarmItemHolder aih = mItemAdapter.findItemById(mExpandedAlarmId);
-                        if (aih != null) {
-                            aih.collapse();
-                        }
-                        // Record the freshly expanded alarm.
-                        mExpandedAlarmId = holder.itemId;
-                        final RecyclerView.ViewHolder viewHolder =
-                                mRecyclerView.findViewHolderForItemId(mExpandedAlarmId);
-                        if (viewHolder != null) {
-                            smoothScrollTo(viewHolder.getAdapterPosition());
-                        }
-                    }
-                } else if (mExpandedAlarmId == holder.itemId) {
-                    // The expanded alarm is now collapsed so update the tracking id.
-                    mExpandedAlarmId = Alarm.INVALID_ID;
-                }
-            }
-
-            @Override
-            public void onItemChanged(ItemAdapter.ItemHolder<?> holder, Object payload) {
-                /* No additional work to do */
-            }
-        });
+                (view, id) -> AlarmEditorSheet.open(this, view.getItemHolder().itemId),
+                CollapsedAlarmViewHolder.VIEW_TYPE);
         final ScrollPositionWatcher scrollPositionWatcher = new ScrollPositionWatcher();
         mRecyclerView.addOnLayoutChangeListener(scrollPositionWatcher);
         mRecyclerView.addOnScrollListener(scrollPositionWatcher);
@@ -186,9 +160,7 @@ public final class AlarmClockFragment extends DeskClockFragment implements
     public void onStart() {
         super.onStart();
 
-        if (!isTabSelected()) {
-            TimePickerDialogFragment.removeTimeEditDialog(getParentFragmentManager());
-        }
+        AlarmTimePicker.restore(this, isTabSelected());
     }
 
     @Override
@@ -219,6 +191,7 @@ public final class AlarmClockFragment extends DeskClockFragment implements
 
             long alarmId = intent.getLongExtra(SCROLL_TO_ALARM_INTENT_EXTRA, Alarm.INVALID_ID);
             if (alarmId != Alarm.INVALID_ID) {
+                mOpenAfterScroll = true;
                 setSmoothScrollStableId(alarmId);
                 if (mCursorLoader != null && mCursorLoader.isStarted()) {
                     // We need to force a reload here to make sure we have the latest view
@@ -229,6 +202,10 @@ public final class AlarmClockFragment extends DeskClockFragment implements
 
             // Remove the SCROLL_TO_ALARM extra now that we've processed it.
             intent.removeExtra(SCROLL_TO_ALARM_INTENT_EXTRA);
+            final long alarmTime = UiDataModel.getUiDataModel().consumeAlarmSetTime(alarmId);
+            if (alarmTime > System.currentTimeMillis()) {
+                AlarmUtils.popAlarmSetSnackbar(mMainLayout, alarmTime);
+            }
         }
     }
 
@@ -252,19 +229,36 @@ public final class AlarmClockFragment extends DeskClockFragment implements
     @Override
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        mAlarmTimeClickHandler.saveInstance(outState);
-        outState.putLong(KEY_EXPANDED_ID, mExpandedAlarmId);
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        ToastManager.cancelToast();
+        outState.putLong(KEY_SCROLL_ID, mScrollToAlarmId);
+        outState.putBoolean(KEY_OPEN_EDITOR, mOpenAfterScroll);
     }
 
     public void setLabel(Alarm alarm, String label) {
-        alarm.label = label;
-        mAlarmUpdateHandler.asyncUpdateAlarm(alarm, false, true);
+        final AlarmEditorSheet sheet = AlarmEditorSheet.find(this);
+        if (sheet != null && sheet.alarmId() == alarm.id) {
+            sheet.setLabel(label);
+        }
+    }
+
+    AlarmTimeClickHandler alarmClickHandler() {
+        return mAlarmTimeClickHandler;
+    }
+
+    void saveAlarm(AlarmDraft draft) {
+        final Alarm alarm = new Alarm(draft.alarm);
+        if (draft.soundChanged()) {
+            DataModel.getDataModel().setDefaultAlarmRingtoneUri(alarm.alert);
+        }
+        if (draft.isNew()) {
+            mAlarmUpdateHandler.asyncAddAlarm(alarm);
+        } else {
+            // Keep an existing snooze or ringing instance when only its details changed.
+            final boolean reschedule = draft.scheduleChanged();
+            if (reschedule) {
+                setSmoothScrollStableId(alarm.id);
+            }
+            mAlarmUpdateHandler.asyncUpdateAlarm(alarm, reschedule && alarm.enabled, !reschedule);
+        }
     }
 
     @Override
@@ -274,6 +268,12 @@ public final class AlarmClockFragment extends DeskClockFragment implements
 
     @Override
     public void onLoadFinished(Loader<Cursor> cursorLoader, Cursor data) {
+        // Alarm.getAlarmsCursorLoader restarts on changes. AndroidX first redelivers the
+        // previous cursor, which would briefly undo a tap before the new query completes.
+        if (data == mLastCursor) {
+            return;
+        }
+        mLastCursor = data;
         final List<AlarmItemHolder> itemHolders = new ArrayList<>(data.getCount());
         for (data.moveToFirst(); !data.isAfterLast(); data.moveToNext()) {
             final Alarm alarm = new Alarm(data);
@@ -283,7 +283,7 @@ public final class AlarmClockFragment extends DeskClockFragment implements
                     new AlarmItemHolder(alarm, alarmInstance, mAlarmTimeClickHandler);
             itemHolders.add(itemHolder);
         }
-        setAdapterItems(itemHolders, SystemClock.elapsedRealtime());
+        setAdapterItems(itemHolders, ++mCurrentUpdateToken);
     }
 
     /**
@@ -295,8 +295,8 @@ public final class AlarmClockFragment extends DeskClockFragment implements
      *                    updates
      */
     private void setAdapterItems(final List<AlarmItemHolder> items, final long updateToken) {
-        if (updateToken < mCurrentUpdateToken) {
-            LogUtils.v("Ignoring adapter update: %d < %d", updateToken, mCurrentUpdateToken);
+        if (!isAdded() || getView() == null || updateToken != mCurrentUpdateToken) {
+            LogUtils.v("Ignoring stale alarm list update: %d", updateToken);
             return;
         }
 
@@ -318,7 +318,6 @@ public final class AlarmClockFragment extends DeskClockFragment implements
                 }
             });
         } else {
-            mCurrentUpdateToken = updateToken;
             mItemAdapter.setItems(items);
 
             // Show or hide the empty view as appropriate.
@@ -329,24 +328,29 @@ public final class AlarmClockFragment extends DeskClockFragment implements
                 setTabScrolledToTop(true);
             }
 
-            // Expand the correct alarm.
-            if (mExpandedAlarmId != Alarm.INVALID_ID) {
-                final AlarmItemHolder aih = mItemAdapter.findItemById(mExpandedAlarmId);
-                if (aih != null) {
-                    mAlarmTimeClickHandler.setSelectedAlarm(aih.item);
-                    aih.expand();
-                } else {
-                    mAlarmTimeClickHandler.setSelectedAlarm(null);
-                    mExpandedAlarmId = Alarm.INVALID_ID;
-                }
+            // Cursor refreshes replace holder objects, including the one being edited.
+            mAlarmsLoaded = true;
+            final AlarmEditorSheet sheet = AlarmEditorSheet.find(this);
+            if (sheet != null) {
+                sheet.refresh();
             }
 
-            // Scroll to the selected alarm.
-            if (mScrollToAlarmId != Alarm.INVALID_ID) {
-                scrollToAlarm(mScrollToAlarmId);
+            final long scrollId = mScrollToAlarmId;
+            if (scrollId != Alarm.INVALID_ID) {
                 setSmoothScrollStableId(Alarm.INVALID_ID);
+                scrollToAlarm(scrollId);
+                mOpenAfterScroll = false;
             }
         }
+    }
+
+    boolean areAlarmsLoaded() {
+        return mAlarmsLoaded;
+    }
+
+    AlarmItemHolder findAlarmItem(long id) {
+        return mItemAdapter == null || mItemAdapter.getItemCount() == 0
+                ? null : mItemAdapter.findItemById(id);
     }
 
     /**
@@ -364,8 +368,16 @@ public final class AlarmClockFragment extends DeskClockFragment implements
         }
 
         if (alarmPosition >= 0) {
-            mItemAdapter.findItemById(alarmId).expand();
             smoothScrollTo(alarmPosition);
+            if (mOpenAfterScroll) {
+                // Avoid starting a fragment transaction inside a loader/lifecycle callback.
+                final RecyclerView list = mRecyclerView;
+                list.post(() -> {
+                    if (getView() != null && list == mRecyclerView && isResumed()) {
+                        AlarmEditorSheet.open(this, alarmId);
+                    }
+                });
+            }
         } else {
             // Trying to display a deleted alarm should only happen from a missed notification for
             // an alarm that has been marked deleted after use.
@@ -376,6 +388,8 @@ public final class AlarmClockFragment extends DeskClockFragment implements
 
     @Override
     public void onLoaderReset(Loader<Cursor> cursorLoader) {
+        mLastCursor = null;
+        ++mCurrentUpdateToken;
     }
 
     @Override
@@ -403,18 +417,31 @@ public final class AlarmClockFragment extends DeskClockFragment implements
     }
 
     private void startCreatingAlarm() {
-        // Clear the currently selected alarm.
-        mAlarmTimeClickHandler.setSelectedAlarm(null);
-        TimePickerDialogFragment.show(this);
+        AlarmTimePicker.show(this, null);
     }
 
     @Override
-    public void onTimeSet(TimePickerDialogFragment fragment, int hourOfDay, int minute) {
-        mAlarmTimeClickHandler.onTimeSet(hourOfDay, minute);
+    public void onTimeSet(long alarmId, int hourOfDay, int minute) {
+        if (alarmId == Alarm.INVALID_ID) {
+            // Selecting the initial time opens a draft. Never arm a temporary alarm before Save.
+            AlarmEditorSheet.openNew(this, hourOfDay, minute);
+        } else {
+            final AlarmEditorSheet sheet = AlarmEditorSheet.find(this);
+            if (sheet != null) {
+                sheet.onTimeSet(alarmId, hourOfDay, minute);
+            }
+        }
     }
 
     public void removeItem(AlarmItemHolder itemHolder) {
-        mItemAdapter.removeItem(itemHolder);
+        final AlarmEditorSheet sheet = AlarmEditorSheet.find(this);
+        if (sheet != null && sheet.alarmId() == itemHolder.itemId) {
+            sheet.dismiss();
+        }
+        final AlarmItemHolder current = findAlarmItem(itemHolder.itemId);
+        if (current != null) {
+            mItemAdapter.removeItem(current);
+        }
     }
 
     /**

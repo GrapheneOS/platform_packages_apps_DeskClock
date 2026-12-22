@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Inset the artwork only. The entire weighted cell remains tappable. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="2dp"
+    android:insetTop="3dp"
+    android:insetRight="2dp"
+    android:insetBottom="3dp">
+    <!-- Only the checked state changes the fill. No pressed overlay or fade. -->
+    <shape android:shape="rectangle">
+        <corners android:radius="12dp" />
+        <solid android:color="@color/alarm_day_tile_fill" />
+        <stroke android:width="2dp" android:color="@color/alarm_day_focus_outline" />
+    </shape>
+</inset>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Google Material Symbols Rounded, hourglass_bottom, 24dp, weight 400. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@android:color/white"
+        android:pathData="M14.83,9.82Q16,8.65 16,7V4H8V7Q8,8.65 9.18,9.82T12,11t2.83-1.18ZM5,22q-0.42,0-0.71-0.29Q4,21.43 4,21t0.29-0.71T5,20H6V17q0-1.53 0.71-2.86T8.7,12Q7.43,11.2 6.71,9.86T6,7V4H5Q4.58,4 4.29,3.71T4,3Q4,2.57 4.29,2.29T5,2H19q0.43,0 0.71,0.29T20,3q0,0.42-0.29,0.71T19,4H18V7q0,1.52-0.71,2.86T15.3,12q1.27,0.8 1.99,2.14T18,17v3h1q0.43,0 0.71,0.29T20,21t-0.29,0.71T19,22H5Z" />
+</vector>

@@ -20,11 +20,13 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.IdRes;
 import androidx.annotation.StringRes;
 
 import com.android.deskclock.AlarmClockFragment;
 import com.android.deskclock.ClockFragment;
 import com.android.deskclock.R;
+import com.android.deskclock.provider.AlarmInstance;
 import com.android.deskclock.stopwatch.StopwatchFragment;
 import com.android.deskclock.timer.TimerFragment;
 
@@ -39,24 +41,32 @@ public final class UiDataModel {
 
     /** Identifies each of the primary tabs within the application. */
     public enum Tab {
-        ALARMS(AlarmClockFragment.class, R.drawable.ic_tab_alarm, R.string.menu_alarm),
-        CLOCKS(ClockFragment.class, R.drawable.ic_tab_clock, R.string.menu_clock),
-        TIMERS(TimerFragment.class, R.drawable.ic_tab_timer, R.string.menu_timer),
-        STOPWATCH(StopwatchFragment.class, R.drawable.ic_tab_stopwatch, R.string.menu_stopwatch);
+        ALARMS(AlarmClockFragment.class, R.drawable.ic_tab_alarm, R.string.menu_alarm,
+                R.id.navigation_alarm),
+        CLOCKS(ClockFragment.class, R.drawable.ic_tab_world_clock, R.string.world_clock_title,
+                R.id.navigation_clock),
+        TIMERS(TimerFragment.class, R.drawable.ic_tab_timer_rounded, R.string.menu_timer,
+                R.id.navigation_timer),
+        STOPWATCH(StopwatchFragment.class, R.drawable.ic_tab_stopwatch, R.string.menu_stopwatch,
+                R.id.navigation_stopwatch);
 
         private final String mFragmentClassName;
         private final @DrawableRes int mIconResId;
         private final @StringRes int mLabelResId;
+        private final @IdRes int mNavigationItemId;
 
-        Tab(Class fragmentClass, @DrawableRes int iconResId, @StringRes int labelResId) {
+        Tab(Class fragmentClass, @DrawableRes int iconResId, @StringRes int labelResId,
+                @IdRes int navigationItemId) {
             mFragmentClassName = fragmentClass.getName();
             mIconResId = iconResId;
             mLabelResId = labelResId;
+            mNavigationItemId = navigationItemId;
         }
 
         public String getFragmentClassName() { return mFragmentClassName; }
         public @DrawableRes int getIconResId() { return mIconResId; }
         public @StringRes int getLabelResId() { return mLabelResId; }
+        public @IdRes int getNavigationItemId() { return mNavigationItemId; }
     }
 
     /** The single instance of this data model that exists for the life of the application. */
@@ -76,6 +86,9 @@ public final class UiDataModel {
 
     /** The model from which timed callbacks originate. */
     private PeriodicCallbackModel mPeriodicCallbackModel;
+
+    /** A scheduled alarm whose confirmation is waiting for the Alarm tab to resume. */
+    private AlarmInstance mAlarmSetConfirmation;
 
     private UiDataModel() {}
 
@@ -270,6 +283,22 @@ public final class UiDataModel {
     public void setSelectedTab(Tab tab) {
         enforceMainLooper();
         mTabModel.setSelectedTab(tab);
+    }
+
+    public void setAlarmSetConfirmation(AlarmInstance instance) {
+        enforceMainLooper();
+        mAlarmSetConfirmation = instance;
+    }
+
+    /** Consume the confirmation only once, on the screen opened for the scheduled alarm. */
+    public long consumeAlarmSetTime(long alarmId) {
+        enforceMainLooper();
+        final AlarmInstance instance = mAlarmSetConfirmation;
+        if (instance != null && instance.mAlarmId != null && instance.mAlarmId == alarmId) {
+            mAlarmSetConfirmation = null;
+            return instance.getAlarmTime().getTimeInMillis();
+        }
+        return 0L;
     }
 
     /**

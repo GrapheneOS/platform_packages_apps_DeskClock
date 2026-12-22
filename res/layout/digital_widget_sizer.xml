@@ -13,66 +13,71 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
+
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/digital_widget_header"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
+
+    <TextClock
+        android:id="@+id/date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:format12Hour="EEE, MMM d"
+        android:format24Hour="EEE, MMM d"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="12dp" />
 
     <TextClock
         android:id="@+id/clock"
-        style="@style/widget_big_thin"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal|top"
-        android:includeFontPadding="false"
-        android:ellipsize="none"
+        android:layout_marginTop="3dp"
+        android:fontFamily="sans-serif"
+        android:fontFeatureSettings="tnum"
         android:format12Hour="@string/lock_screen_12_hour_format"
-        android:format24Hour="@string/lock_screen_24_hour_format"
+        android:format24Hour="HH:mm"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.025"
         android:singleLine="true"
-        android:textColor="@color/white" />
+        android:textColor="?android:attr/colorAccent"
+        android:textSize="36dp" />
 
     <LinearLayout
+        android:id="@+id/digital_widget_alarm"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal|top">
+        android:layout_marginTop="3dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
 
-        <TextClock
-            android:id="@+id/date"
-            style="@style/widget_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:includeFontPadding="false"
-            android:ellipsize="none"
-            android:singleLine="true"
-            android:textAllCaps="true"
-            android:textColor="@color/white" />
-
-        <!-- This view is drawn to a Bitmap and sent to the widget as an icon. -->
-        <TextView
-            android:id="@+id/nextAlarmIcon"
-            style="@style/widget_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:includeFontPadding="false"
-            android:ellipsize="none"
-            android:singleLine="true"
-            android:text="@string/clock_emoji"
-            android:textColor="@color/white" />
+        <ImageView
+            android:id="@+id/digital_alarm_icon"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_marginEnd="4dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_alarm_small"
+            android:tint="?android:attr/textColorSecondary" />
 
         <TextView
             android:id="@+id/nextAlarm"
-            style="@style/widget_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:fontFamily="sans-serif"
             android:includeFontPadding="false"
-            android:ellipsize="none"
             android:singleLine="true"
-            android:textAllCaps="true"
-            android:textColor="@color/white" />
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12dp" />
 
     </LinearLayout>
 

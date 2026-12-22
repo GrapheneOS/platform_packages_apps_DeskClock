@@ -17,9 +17,7 @@
 package com.android.deskclock.timer;
 
 import android.content.Context;
-import android.content.res.Resources;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
@@ -27,7 +25,6 @@ import android.view.View;
 
 import com.android.deskclock.R;
 import com.android.deskclock.ThemeUtils;
-import com.android.deskclock.Utils;
 import com.android.deskclock.data.Timer;
 
 /**
@@ -35,51 +32,23 @@ import com.android.deskclock.data.Timer;
  */
 public final class TimerCircleView extends View {
 
-    /** The size of the dot indicating the progress through the timer. */
-    private final float mDotRadius;
-
-    /** An amount to subtract from the true radius to account for drawing thicknesses. */
-    private final float mRadiusOffset;
-
-    /** The color indicating the remaining portion of the timer. */
-    private final int mRemainderColor;
-
-    /** The color indicating the completed portion of the timer. */
-    private final int mCompletedColor;
-
-    /** The size of the stroke that paints the timer circle. */
-    private final float mStrokeSize;
-
-    private final Paint mPaint = new Paint();
-    private final Paint mFill = new Paint();
+    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mArcRect = new RectF();
-
+    private final int mTrackColor;
+    private final int mIndicatorColor;
     private Timer mTimer;
 
-    @SuppressWarnings("unused")
     public TimerCircleView(Context context) {
         this(context, null);
     }
 
     public TimerCircleView(Context context, AttributeSet attrs) {
         super(context, attrs);
-
-        final Resources resources = context.getResources();
-        final float dotDiameter = resources.getDimension(R.dimen.circletimer_dot_size);
-
-        mDotRadius = dotDiameter / 2f;
-        mStrokeSize = resources.getDimension(R.dimen.circletimer_circle_size);
-        mRadiusOffset = Utils.calculateRadiusOffset(mStrokeSize, dotDiameter, 0);
-
-        mRemainderColor = Color.WHITE;
-        mCompletedColor = ThemeUtils.resolveColor(context, R.attr.colorAccent);
-
-        mPaint.setAntiAlias(true);
+        mTrackColor = ThemeUtils.resolveColor(context, R.attr.colorSurfaceContainerHighest);
+        mIndicatorColor = ThemeUtils.resolveColor(context, R.attr.colorPrimary);
         mPaint.setStyle(Paint.Style.STROKE);
-
-        mFill.setAntiAlias(true);
-        mFill.setColor(mCompletedColor);
-        mFill.setStyle(Paint.Style.FILL);
+        mPaint.setStrokeCap(Paint.Cap.ROUND);
+        mPaint.setStrokeWidth(getResources().getDimension(R.dimen.countdown_track_width));
     }
 
     void update(Timer timer) {
@@ -90,59 +59,35 @@ public final class TimerCircleView extends View {
     }
 
     @Override
-    public void onDraw(Canvas canvas) {
+    protected void onDraw(Canvas canvas) {
         if (mTimer == null) {
             return;
         }
 
-        // Compute the size and location of the circle to be drawn.
-        final int xCenter = getWidth() / 2;
-        final int yCenter = getHeight() / 2;
-        final float radius = Math.min(xCenter, yCenter) - mRadiusOffset;
-
-        // Reset old painting state.
-        mPaint.setColor(mRemainderColor);
-        mPaint.setStrokeWidth(mStrokeSize);
-
-        // If the timer is reset, draw a simple white circle.
-        final float redPercent;
-        if (mTimer.isReset()) {
-            // Draw a complete white circle; no red arc required.
-            canvas.drawCircle(xCenter, yCenter, radius, mPaint);
-
-            // Red percent is 0 since no timer progress has been made.
-            redPercent = 0;
-        } else if (mTimer.isExpired()) {
-            mPaint.setColor(mCompletedColor);
-
-            // Draw a complete white circle; no red arc required.
-            canvas.drawCircle(xCenter, yCenter, radius, mPaint);
-
-            // Red percent is 1 since the timer has expired.
-            redPercent = 1;
-        } else {
-            // Draw a combination of red and white arcs to create a circle.
-            mArcRect.top = yCenter - radius;
-            mArcRect.bottom = yCenter + radius;
-            mArcRect.left = xCenter - radius;
-            mArcRect.right = xCenter + radius;
-            redPercent = Math.min(1, (float) mTimer.getElapsedTime() / (float) mTimer.getTotalLength());
-            final float whitePercent = 1 - redPercent;
-
-            // Draw a white arc to indicate the amount of timer that remains.
-            canvas.drawArc(mArcRect, 270, whitePercent * 360, false, mPaint);
-
-            // Draw a red arc to indicate the amount of timer completed.
-            mPaint.setColor(mCompletedColor);
-            canvas.drawArc(mArcRect, 270, -redPercent * 360 , false, mPaint);
+        final float x = getWidth() / 2f;
+        final float y = getHeight() / 2f;
+        final float radius = Math.min(x, y) - mPaint.getStrokeWidth();
+        if (radius <= 0f) {
+            return;
         }
 
-        // Draw a red dot to indicate current progress through the timer.
-        final float dotAngleDegrees = 270 - redPercent * 360;
-        final double dotAngleRadians = Math.toRadians(dotAngleDegrees);
-        final float dotX = xCenter + (float) (radius * Math.cos(dotAngleRadians));
-        final float dotY = yCenter + (float) (radius * Math.sin(dotAngleRadians));
-        canvas.drawCircle(dotX, dotY, mDotRadius, mFill);
+        // Show a steady full ring when there is no active countdown to draw.
+        if (mTimer.isExpired() || mTimer.isMissed() || mTimer.isReset()) {
+            mPaint.setColor(mIndicatorColor);
+            canvas.drawCircle(x, y, radius, mPaint);
+            return;
+        }
+
+        final long total = mTimer.getTotalLength();
+        final float fraction = total <= 0 ? 0f
+                : Math.min(1f, Math.max(0f, (float) mTimer.getRemainingTime() / total));
+        mPaint.setColor(mTrackColor);
+        canvas.drawCircle(x, y, radius, mPaint);
+        if (fraction > 0f) {
+            mPaint.setColor(mIndicatorColor);
+            mArcRect.set(x - radius, y - radius, x + radius, y + radius);
+            canvas.drawArc(mArcRect, -90f, 360f * fraction, false, mPaint);
+        }
 
         if (mTimer.isRunning()) {
             postInvalidateOnAnimation();

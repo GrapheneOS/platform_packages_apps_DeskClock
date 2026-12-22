@@ -22,52 +22,53 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.Vibrator;
-import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.android.deskclock.AlarmUtils;
 import com.android.deskclock.AnimatorUtils;
 import com.android.deskclock.ItemAdapter;
 import com.android.deskclock.R;
-import com.android.deskclock.ThemeUtils;
 import com.android.deskclock.Utils;
-import com.android.deskclock.alarms.AlarmTimeClickHandler;
 import com.android.deskclock.data.DataModel;
 import com.android.deskclock.events.Events;
 import com.android.deskclock.provider.Alarm;
 import com.android.deskclock.provider.AlarmInstance;
 import com.android.deskclock.uidata.UiDataModel;
 
+import java.time.LocalDate;
+import java.util.Calendar;
 import java.util.List;
 
 import static android.content.Context.VIBRATOR_SERVICE;
-import static android.view.View.TRANSLATION_Y;
 
 /**
- * A ViewHolder containing views for an alarm item in expanded state.
+ * Binds the controls in the alarm editor sheet.
  */
 public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
     public static final int VIEW_TYPE = R.layout.alarm_time_expanded;
 
-    public final CheckBox repeat;
     private final TextView editLabel;
     public final LinearLayout repeatDays;
     private final CompoundButton[] dayButtons = new CompoundButton[7];
-    public final CheckBox vibrate;
+    public final CompoundButton vibrate;
     public final TextView ringtone;
     public final TextView delete;
-    private final View hairLine;
+    private final View done;
+    private final View schedule;
+    private final TextView heading;
+    private final TextView date;
+    private final View error;
+    private boolean mBindingAlarmOptions;
 
     private final boolean mHasVibrator;
 
@@ -77,18 +78,12 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
         mHasVibrator = hasVibrator;
 
         delete = (TextView) itemView.findViewById(R.id.delete);
-        repeat = (CheckBox) itemView.findViewById(R.id.repeat_onoff);
-        vibrate = (CheckBox) itemView.findViewById(R.id.vibrate_onoff);
+        vibrate = (CompoundButton) itemView.findViewById(R.id.vibrate_onoff);
         ringtone = (TextView) itemView.findViewById(R.id.choose_ringtone);
         editLabel = (TextView) itemView.findViewById(R.id.edit_label);
         repeatDays = (LinearLayout) itemView.findViewById(R.id.repeat_days);
-        hairLine = itemView.findViewById(R.id.hairline);
 
         final Context context = itemView.getContext();
-        itemView.setBackground(new LayerDrawable(new Drawable[] {
-                ContextCompat.getDrawable(context, R.drawable.alarm_background_expanded),
-                ThemeUtils.resolveDrawable(context, R.attr.selectableItemBackground)
-        }));
 
         // Build button for each day.
         final LayoutInflater inflater = LayoutInflater.from(context);
@@ -107,81 +102,40 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
 
         // Cannot set in xml since we need compat functionality for API < 21
         final Drawable labelIcon = Utils.getVectorDrawable(context, R.drawable.ic_label);
-        editLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(labelIcon, null, null, null);
-        final Drawable deleteIcon = Utils.getVectorDrawable(context, R.drawable.ic_delete_small);
-        delete.setCompoundDrawablesRelativeWithIntrinsicBounds(deleteIcon, null, null, null);
+        setSettingIcon(editLabel, labelIcon);
 
-        // Collapse handler
-        itemView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Events.sendAlarmEvent(R.string.action_collapse_implied, R.string.label_deskclock);
-                getItemHolder().collapse();
-            }
-        });
-        arrow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Events.sendAlarmEvent(R.string.action_collapse, R.string.label_deskclock);
-                getItemHolder().collapse();
-            }
-        });
-        // Edit time handler
-        clock.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                getAlarmTimeClickHandler().onClockClicked(getItemHolder().item);
-            }
-        });
-        // Edit label handler
-        editLabel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                getAlarmTimeClickHandler().onEditLabelClicked(getItemHolder().item);
-            }
-        });
-        // Vibrator checkbox handler
-        vibrate.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                getAlarmTimeClickHandler().setAlarmVibrationEnabled(getItemHolder().item,
-                        ((CheckBox) v).isChecked());
-            }
-        });
-        // Ringtone editor handler
-        ringtone.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                getAlarmTimeClickHandler().onRingtoneClicked(context, getItemHolder().item);
-            }
-        });
-        // Delete alarm handler
-        delete.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                getAlarmTimeClickHandler().onDeleteClicked(getItemHolder());
-                v.announceForAccessibility(context.getString(R.string.alarm_deleted));
-            }
-        });
-        // Repeat checkbox handler
-        repeat.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                final boolean checked = ((CheckBox) view).isChecked();
-                getAlarmTimeClickHandler().setAlarmRepeatEnabled(getItemHolder().item, checked);
-                getItemHolder().notifyItemChanged(ANIMATE_REPEAT_DAYS);
-            }
-        });
-        // Day buttons handler
-        for (int i = 0; i < dayButtons.length; i++) {
-            final int buttonIndex = i;
-            dayButtons[i].setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    final boolean isChecked = ((CompoundButton) view).isChecked();
-                    getAlarmTimeClickHandler().setDayOfWeekEnabled(getItemHolder().item,
-                            isChecked, buttonIndex);
+        schedule = itemView.findViewById(R.id.alarm_schedule);
+        heading = itemView.findViewById(R.id.alarm_schedule_heading);
+        date = itemView.findViewById(R.id.alarm_schedule_date);
+        error = itemView.findViewById(R.id.alarm_schedule_error);
+        done = itemView.findViewById(R.id.alarm_edit_done);
+        final View.OnClickListener edit = view -> notifyItemClicked(view.getId());
+        done.setOnClickListener(edit);
+        clock.setOnClickListener(edit);
+        schedule.setOnClickListener(edit);
+        delete.setOnClickListener(edit);
+        ringtone.setOnClickListener(edit);
+        editLabel.setOnClickListener(edit);
+        ViewCompat.replaceAccessibilityAction(clock, AccessibilityActionCompat.ACTION_CLICK,
+                context.getString(R.string.alarm_edit_time), (view, args) -> view.performClick());
+
+        vibrate.setOnCheckedChangeListener((button, checked) -> {
+            if (!mBindingAlarmOptions && getItemHolder() != null) {
+                getItemHolder().item.vibrate = checked;
+                if (checked && mHasVibrator) {
+                    ((Vibrator) context.getSystemService(VIBRATOR_SERVICE)).vibrate(300);
                 }
+            }
+        });
+        for (int i = 0; i < dayButtons.length; i++) {
+            final int weekday = weekdays.get(i);
+            dayButtons[i].setOnClickListener(view -> {
+                final Alarm alarm = getItemHolder().item;
+                alarm.daysOfWeek = alarm.daysOfWeek.setBit(weekday,
+                        ((CompoundButton) view).isChecked());
+                alarm.scheduledDate = null;
+                notifyItemClicked(R.id.repeat_days);
+                Events.sendAlarmEvent(R.string.action_toggle_repeat_days, R.string.label_deskclock);
             });
         }
 
@@ -195,11 +149,57 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
         final Alarm alarm = itemHolder.item;
         final AlarmInstance alarmInstance = itemHolder.getAlarmInstance();
         final Context context = itemView.getContext();
+        delete.setText(alarm.id == Alarm.INVALID_ID ? android.R.string.cancel : R.string.delete);
+        bindSchedule(alarm);
         bindEditLabel(context, alarm);
-        bindDaysOfWeekButtons(alarm, context);
+        bindDaysOfWeekButtons(alarm);
         bindVibrator(alarm);
         bindRingtone(context, alarm);
         bindPreemptiveDismissButton(context, alarm, alarmInstance);
+    }
+
+    @Override
+    protected void onAlarmToggled(AlarmItemHolder holder, boolean checked) {
+        holder.item.enabled = checked;
+        notifyItemClicked(R.id.onoff);
+    }
+
+    private void bindSchedule(Alarm alarm) {
+        final Context context = itemView.getContext();
+        final Calendar now = Calendar.getInstance();
+        final LocalDate today = LocalDate.now();
+        final boolean oneTime = alarm.scheduledDate != null;
+        heading.setText(oneTime ? R.string.alarm_one_time_label : R.string.alarm_schedule_label);
+        final AlarmInstance instance = getItemHolder().getAlarmInstance();
+        final boolean snoozed = instance != null && alarm.instanceState == AlarmInstance.SNOOZE_STATE;
+        if (oneTime && !snoozed) {
+            date.setText(AlarmUtils.getDateLabel(context, alarm.scheduledDate));
+        } else if (!alarm.enabled && !snoozed) {
+            date.setText(R.string.alarm_schedule_off);
+        } else {
+            final Calendar when = snoozed ? instance.getAlarmTime() : alarm.getNextAlarmTime(now);
+            final LocalDate next = when.toInstant().atZone(now.getTimeZone().toZoneId()).toLocalDate();
+            if (next.equals(today) || next.equals(today.plusDays(1))) {
+                date.setText(next.equals(today) ? R.string.alarm_today : R.string.alarm_tomorrow);
+            } else {
+                date.setText(AlarmUtils.getDateLabel(context, next));
+            }
+        }
+        final String status = context.getString(alarm.enabled
+                ? R.string.alarm_upcoming_label : R.string.alarm_disabled_label);
+        final String action = context.getString(oneTime
+                ? R.string.alarm_change_date : R.string.alarm_schedule_action);
+        schedule.setContentDescription(status + (oneTime || alarm.enabled || snoozed
+                ? ", " + date.getText() : "") + ". " + action);
+        error.setVisibility(alarm.enabled && !alarm.isScheduledDateValid(now)
+                && instance == null ? View.VISIBLE : View.GONE);
+    }
+
+    public void showDateError() {
+        error.setVisibility(View.VISIBLE);
+        error.requestRectangleOnScreen(new android.graphics.Rect(0, 0,
+                error.getWidth(), error.getHeight()));
+        error.announceForAccessibility(itemView.getContext().getString(R.string.alarm_future_time));
     }
 
     private void bindRingtone(Context context, Alarm alarm) {
@@ -212,28 +212,14 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
         final boolean silent = Utils.RINGTONE_SILENT.equals(alarm.alert);
         final Drawable icon = Utils.getVectorDrawable(context,
                 silent ? R.drawable.ic_ringtone_silent : R.drawable.ic_ringtone);
-        ringtone.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+        setSettingIcon(ringtone, icon);
     }
 
-    private void bindDaysOfWeekButtons(Alarm alarm, Context context) {
+    private void bindDaysOfWeekButtons(Alarm alarm) {
         final List<Integer> weekdays = DataModel.getDataModel().getWeekdayOrder().getCalendarDays();
         for (int i = 0; i < weekdays.size(); i++) {
             final CompoundButton dayButton = dayButtons[i];
-            if (alarm.daysOfWeek.isBitOn(weekdays.get(i))) {
-                dayButton.setChecked(true);
-                dayButton.setTextColor(ThemeUtils.resolveColor(context,
-                        android.R.attr.windowBackground));
-            } else {
-                dayButton.setChecked(false);
-                dayButton.setTextColor(Color.WHITE);
-            }
-        }
-        if (alarm.daysOfWeek.isRepeating()) {
-            repeat.setChecked(true);
-            repeatDays.setVisibility(View.VISIBLE);
-        } else {
-            repeat.setChecked(false);
-            repeatDays.setVisibility(View.GONE);
+            dayButton.setChecked(alarm.daysOfWeek.isBitOn(weekdays.get(i)));
         }
     }
 
@@ -244,69 +230,38 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
                 : context.getString(R.string.no_label_specified));
     }
 
-    private void bindVibrator(Alarm alarm) {
-        if (!mHasVibrator) {
-            vibrate.setVisibility(View.INVISIBLE);
-        } else {
-            vibrate.setVisibility(View.VISIBLE);
-            vibrate.setChecked(alarm.vibrate);
+    // Allocate the same leading space even for silent and small icon variants.
+    private static void setSettingIcon(TextView row, Drawable icon) {
+        final int size = row.getResources().getDimensionPixelSize(R.dimen.alarm_setting_icon);
+        icon.setBounds(0, 0, size, size);
+        row.setCompoundDrawablesRelative(icon, null, null, null);
+    }
+
+    // Binding a recycled row must not trigger a user edit. Limit the guard
+    // to the individual state change, independent of the order of the binders.
+    private void bindAlarmOption(CompoundButton option, boolean checked) {
+        final boolean wasBinding = mBindingAlarmOptions;
+        mBindingAlarmOptions = true;
+        try {
+            option.setChecked(checked);
+        } finally {
+            mBindingAlarmOptions = wasBinding;
         }
     }
 
-    private AlarmTimeClickHandler getAlarmTimeClickHandler() {
-        return getItemHolder().getAlarmTimeClickHandler();
+    private void bindVibrator(Alarm alarm) {
+        if (!mHasVibrator) {
+            vibrate.setVisibility(View.GONE);
+        } else {
+            vibrate.setVisibility(View.VISIBLE);
+            bindAlarmOption(vibrate, alarm.vibrate);
+        }
     }
 
     @Override
     public Animator onAnimateChange(List<Object> payloads, int fromLeft, int fromTop, int fromRight,
             int fromBottom, long duration) {
-        if (payloads == null || payloads.isEmpty() || !payloads.contains(ANIMATE_REPEAT_DAYS)) {
-            return null;
-        }
-
-        final boolean isExpansion = repeatDays.getVisibility() == View.VISIBLE;
-        final int height = repeatDays.getHeight();
-        setTranslationY(isExpansion ? -height : 0f, isExpansion ? -height : height);
-        repeatDays.setVisibility(View.VISIBLE);
-        repeatDays.setAlpha(isExpansion ? 0f : 1f);
-
-        final AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.playTogether(AnimatorUtils.getBoundsAnimator(itemView,
-                fromLeft, fromTop, fromRight, fromBottom,
-                itemView.getLeft(), itemView.getTop(), itemView.getRight(), itemView.getBottom()),
-                ObjectAnimator.ofFloat(repeatDays, View.ALPHA, isExpansion ? 1f : 0f),
-                ObjectAnimator.ofFloat(repeatDays, TRANSLATION_Y, isExpansion ? 0f : -height),
-                ObjectAnimator.ofFloat(ringtone, TRANSLATION_Y, 0f),
-                ObjectAnimator.ofFloat(vibrate, TRANSLATION_Y, 0f),
-                ObjectAnimator.ofFloat(editLabel, TRANSLATION_Y, 0f),
-                ObjectAnimator.ofFloat(preemptiveDismissButton, TRANSLATION_Y, 0f),
-                ObjectAnimator.ofFloat(hairLine, TRANSLATION_Y, 0f),
-                ObjectAnimator.ofFloat(delete, TRANSLATION_Y, 0f),
-                ObjectAnimator.ofFloat(arrow, TRANSLATION_Y, 0f));
-        animatorSet.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animator) {
-                setTranslationY(0f, 0f);
-                repeatDays.setAlpha(1f);
-                repeatDays.setVisibility(isExpansion ? View.VISIBLE : View.GONE);
-                itemView.requestLayout();
-            }
-        });
-        animatorSet.setDuration(duration);
-        animatorSet.setInterpolator(AnimatorUtils.INTERPOLATOR_FAST_OUT_SLOW_IN);
-
-        return animatorSet;
-    }
-
-    private void setTranslationY(float repeatDaysTranslationY, float translationY) {
-        repeatDays.setTranslationY(repeatDaysTranslationY);
-        ringtone.setTranslationY(translationY);
-        vibrate.setTranslationY(translationY);
-        editLabel.setTranslationY(translationY);
-        preemptiveDismissButton.setTranslationY(translationY);
-        hairLine.setTranslationY(translationY);
-        delete.setTranslationY(translationY);
-        arrow.setTranslationY(translationY);
+        return null;
     }
 
     @Override
@@ -330,21 +285,20 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
                 AnimatorUtils.setBackgroundAlpha(itemView, 255);
                 clock.setVisibility(View.VISIBLE);
                 onOff.setVisibility(View.VISIBLE);
-                arrow.setVisibility(View.VISIBLE);
-                arrow.setTranslationY(0f);
+
+                done.setTranslationY(0f);
                 setChangingViewsAlpha(1f);
-                arrow.jumpDrawablesToCurrentState();
+
             }
         });
         return changeAnimatorSet;
     }
 
     private Animator createCollapsingAnimator(AlarmItemViewHolder newHolder, long duration) {
-        arrow.setVisibility(View.INVISIBLE);
+
         clock.setVisibility(View.INVISIBLE);
         onOff.setVisibility(View.INVISIBLE);
 
-        final boolean daysVisible = repeatDays.getVisibility() == View.VISIBLE;
         final int numberOfItems = countNumberOfItems();
 
         final View oldView = itemView;
@@ -359,8 +313,6 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
         boundsAnimator.setInterpolator(AnimatorUtils.INTERPOLATOR_FAST_OUT_SLOW_IN);
 
         final long shortDuration = (long) (duration * ANIM_SHORT_DURATION_MULTIPLIER);
-        final Animator repeatAnimation = ObjectAnimator.ofFloat(repeat, View.ALPHA, 0f)
-                .setDuration(shortDuration);
         final Animator editLabelAnimation = ObjectAnimator.ofFloat(editLabel, View.ALPHA, 0f)
                 .setDuration(shortDuration);
         final Animator repeatDaysAnimation = ObjectAnimator.ofFloat(repeatDays, View.ALPHA, 0f)
@@ -373,7 +325,9 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
                 View.ALPHA, 0f).setDuration(shortDuration);
         final Animator deleteAnimation = ObjectAnimator.ofFloat(delete, View.ALPHA, 0f)
                 .setDuration(shortDuration);
-        final Animator hairLineAnimation = ObjectAnimator.ofFloat(hairLine, View.ALPHA, 0f)
+        final Animator doneAnimation = ObjectAnimator.ofFloat(done, View.ALPHA, 0f)
+                .setDuration(shortDuration);
+        final Animator scheduleAnimation = ObjectAnimator.ofFloat(schedule, View.ALPHA, 0f)
                 .setDuration(shortDuration);
 
         // Set the staggered delays; use the first portion (duration * (1 - 1/4 - 1/6)) of the time,
@@ -383,27 +337,24 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
         final long delayIncrement = (long) (duration * ANIM_LONG_DELAY_INCREMENT_MULTIPLIER)
                 / (numberOfItems - 1);
         deleteAnimation.setStartDelay(startDelay);
+        doneAnimation.setStartDelay(startDelay);
         if (preemptiveDismissButton.getVisibility() == View.VISIBLE) {
             startDelay += delayIncrement;
             dismissAnimation.setStartDelay(startDelay);
         }
-        hairLineAnimation.setStartDelay(startDelay);
+        scheduleAnimation.setStartDelay(startDelay);
         startDelay += delayIncrement;
         editLabelAnimation.setStartDelay(startDelay);
         startDelay += delayIncrement;
         vibrateAnimation.setStartDelay(startDelay);
         ringtoneAnimation.setStartDelay(startDelay);
         startDelay += delayIncrement;
-        if (daysVisible) {
-            repeatDaysAnimation.setStartDelay(startDelay);
-            startDelay += delayIncrement;
-        }
-        repeatAnimation.setStartDelay(startDelay);
+        repeatDaysAnimation.setStartDelay(startDelay);
 
         final AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.playTogether(backgroundAnimator, boundsAnimator, repeatAnimation,
+        animatorSet.playTogether(backgroundAnimator, boundsAnimator,
                 repeatDaysAnimation, vibrateAnimation, ringtoneAnimation, editLabelAnimation,
-                deleteAnimation, hairLineAnimation, dismissAnimation);
+                deleteAnimation, doneAnimation, scheduleAnimation, dismissAnimation);
         return animatorSet;
     }
 
@@ -418,21 +369,10 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
                 PropertyValuesHolder.ofInt(AnimatorUtils.BACKGROUND_ALPHA, 0, 255));
         backgroundAnimator.setDuration(duration);
 
-        final View oldArrow = oldHolder.arrow;
-        final Rect oldArrowRect = new Rect(0, 0, oldArrow.getWidth(), oldArrow.getHeight());
-        final Rect newArrowRect = new Rect(0, 0, arrow.getWidth(), arrow.getHeight());
-        ((ViewGroup) newView).offsetDescendantRectToMyCoords(arrow, newArrowRect);
-        ((ViewGroup) oldView).offsetDescendantRectToMyCoords(oldArrow, oldArrowRect);
-        final float arrowTranslationY = oldArrowRect.bottom - newArrowRect.bottom;
-
-        arrow.setTranslationY(arrowTranslationY);
-        arrow.setVisibility(View.VISIBLE);
         clock.setVisibility(View.VISIBLE);
         onOff.setVisibility(View.VISIBLE);
 
         final long longDuration = (long) (duration * ANIM_LONG_DURATION_MULTIPLIER);
-        final Animator repeatAnimation = ObjectAnimator.ofFloat(repeat, View.ALPHA, 1f)
-                .setDuration(longDuration);
         final Animator repeatDaysAnimation = ObjectAnimator.ofFloat(repeatDays, View.ALPHA, 1f)
                 .setDuration(longDuration);
         final Animator ringtoneAnimation = ObjectAnimator.ofFloat(ringtone, View.ALPHA, 1f)
@@ -443,13 +383,12 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
                 .setDuration(longDuration);
         final Animator editLabelAnimation = ObjectAnimator.ofFloat(editLabel, View.ALPHA, 1f)
                 .setDuration(longDuration);
-        final Animator hairLineAnimation = ObjectAnimator.ofFloat(hairLine, View.ALPHA, 1f)
+        final Animator scheduleAnimation = ObjectAnimator.ofFloat(schedule, View.ALPHA, 1f)
                 .setDuration(longDuration);
         final Animator deleteAnimation = ObjectAnimator.ofFloat(delete, View.ALPHA, 1f)
                 .setDuration(longDuration);
-        final Animator arrowAnimation = ObjectAnimator.ofFloat(arrow, View.TRANSLATION_Y, 0f)
-                .setDuration(duration);
-        arrowAnimation.setInterpolator(AnimatorUtils.INTERPOLATOR_FAST_OUT_SLOW_IN);
+        final Animator doneAnimation = ObjectAnimator.ofFloat(done, View.ALPHA, 1f)
+                .setDuration(longDuration);
 
         // Set the stagger delays; delay the first by the amount of time it takes for the collapse
         // to complete, then stagger the expansion with the remaining time.
@@ -457,58 +396,46 @@ public final class ExpandedAlarmViewHolder extends AlarmItemViewHolder {
         final int numberOfItems = countNumberOfItems();
         final long delayIncrement = (long) (duration * ANIM_SHORT_DELAY_INCREMENT_MULTIPLIER)
                 / (numberOfItems - 1);
-        repeatAnimation.setStartDelay(startDelay);
+        repeatDaysAnimation.setStartDelay(startDelay);
         startDelay += delayIncrement;
-        final boolean daysVisible = repeatDays.getVisibility() == View.VISIBLE;
-        if (daysVisible) {
-            repeatDaysAnimation.setStartDelay(startDelay);
-            startDelay += delayIncrement;
-        }
         ringtoneAnimation.setStartDelay(startDelay);
         vibrateAnimation.setStartDelay(startDelay);
         startDelay += delayIncrement;
         editLabelAnimation.setStartDelay(startDelay);
         startDelay += delayIncrement;
-        hairLineAnimation.setStartDelay(startDelay);
+        scheduleAnimation.setStartDelay(startDelay);
         if (preemptiveDismissButton.getVisibility() == View.VISIBLE) {
             dismissAnimation.setStartDelay(startDelay);
             startDelay += delayIncrement;
         }
         deleteAnimation.setStartDelay(startDelay);
+        doneAnimation.setStartDelay(startDelay);
 
         final AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.playTogether(backgroundAnimator, repeatAnimation, boundsAnimator,
+        animatorSet.playTogether(backgroundAnimator, boundsAnimator,
                 repeatDaysAnimation, vibrateAnimation, ringtoneAnimation, editLabelAnimation,
-                deleteAnimation, hairLineAnimation, dismissAnimation, arrowAnimation);
-        animatorSet.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationStart(Animator animator) {
-                AnimatorUtils.startDrawableAnimation(arrow);
-            }
-        });
+                deleteAnimation, doneAnimation, scheduleAnimation, dismissAnimation);
+        animatorSet.play(alarmHeaderMotion(oldHolder, duration));
         return animatorSet;
     }
 
     private int countNumberOfItems() {
-        // Always between 4 and 6 items.
+        // Four groups, plus the optional dismiss action.
         int numberOfItems = 4;
         if (preemptiveDismissButton.getVisibility() == View.VISIBLE) {
-            numberOfItems++;
-        }
-        if (repeatDays.getVisibility() == View.VISIBLE) {
             numberOfItems++;
         }
         return numberOfItems;
     }
 
     private void setChangingViewsAlpha(float alpha) {
-        repeat.setAlpha(alpha);
         editLabel.setAlpha(alpha);
         repeatDays.setAlpha(alpha);
         vibrate.setAlpha(alpha);
         ringtone.setAlpha(alpha);
-        hairLine.setAlpha(alpha);
+        schedule.setAlpha(alpha);
         delete.setAlpha(alpha);
+        done.setAlpha(alpha);
         preemptiveDismissButton.setAlpha(alpha);
     }
 

@@ -27,7 +27,6 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 import androidx.viewpager.widget.ViewPager;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -82,7 +81,10 @@ public final class TimerFragment extends DeskClockFragment {
     private TimerPagerAdapter mAdapter;
     private View mTimersView;
     private View mCurrentView;
-    private ImageView[] mPageIndicators;
+
+    // Timer events can arrive from notifications after the fragment has stopped.
+    private boolean mStarted;
+    private TimerPageIndicator mPageIndicators;
 
     private Serializable mTimerSetupState;
 
@@ -108,18 +110,14 @@ public final class TimerFragment extends DeskClockFragment {
 
         mAdapter = new TimerPagerAdapter(getParentFragmentManager());
         mViewPager = (ViewPager) view.findViewById(R.id.vertical_view_pager);
+        mAdapter.setCardActions(this::onTimerCardClick);
         mViewPager.setAdapter(mAdapter);
         mViewPager.addOnPageChangeListener(mTimerPageChangeListener);
 
         mTimersView = view.findViewById(R.id.timer_view);
         mCreateTimerView = (TimerSetupView) view.findViewById(R.id.timer_setup);
-        mCreateTimerView.setFabContainer(this);
-        mPageIndicators = new ImageView[] {
-                (ImageView) view.findViewById(R.id.page_indicator0),
-                (ImageView) view.findViewById(R.id.page_indicator1),
-                (ImageView) view.findViewById(R.id.page_indicator2),
-                (ImageView) view.findViewById(R.id.page_indicator3)
-        };
+        mCreateTimerView.setActionListeners(this::startTimerFromSetup, this::cancelTimerSetup);
+        mPageIndicators = view.findViewById(R.id.timer_page_indicator);
 
         DataModel.getDataModel().addTimerListener(mAdapter);
         DataModel.getDataModel().addTimerListener(mTimerWatcher);
@@ -135,6 +133,7 @@ public final class TimerFragment extends DeskClockFragment {
     @Override
     public void onStart() {
         super.onStart();
+        mStarted = true;
 
         // Initialize the page indicators.
         updatePageIndicators();
@@ -211,6 +210,7 @@ public final class TimerFragment extends DeskClockFragment {
 
     @Override
     public void onStop() {
+        mStarted = false;
         super.onStop();
 
         // Stop updating the timers when this fragment is no longer visible.
@@ -221,6 +221,7 @@ public final class TimerFragment extends DeskClockFragment {
     public void onDestroyView() {
         super.onDestroyView();
 
+        mAdapter.setCardActions(null);
         DataModel.getDataModel().removeTimerListener(mAdapter);
         DataModel.getDataModel().removeTimerListener(mTimerWatcher);
     }
@@ -238,53 +239,10 @@ public final class TimerFragment extends DeskClockFragment {
 
     private void updateFab(@NonNull ImageView fab, boolean animate) {
         if (mCurrentView == mTimersView) {
-            final Timer timer = getTimer();
-            if (timer == null) {
-                fab.setVisibility(INVISIBLE);
-                return;
-            }
-
-            fab.setVisibility(VISIBLE);
-            switch (timer.getState()) {
-                case RUNNING:
-                    if (animate) {
-                        fab.setImageResource(R.drawable.ic_play_pause_animation);
-                    } else {
-                        fab.setImageResource(R.drawable.ic_play_pause);
-                    }
-                    fab.setContentDescription(fab.getResources().getString(R.string.timer_stop));
-                    break;
-                case RESET:
-                    if (animate) {
-                        fab.setImageResource(R.drawable.ic_stop_play_animation);
-                    } else {
-                        fab.setImageResource(R.drawable.ic_pause_play);
-                    }
-                    fab.setContentDescription(fab.getResources().getString(R.string.timer_start));
-                    break;
-                case PAUSED:
-                    if (animate) {
-                        fab.setImageResource(R.drawable.ic_pause_play_animation);
-                    } else {
-                        fab.setImageResource(R.drawable.ic_pause_play);
-                    }
-                    fab.setContentDescription(fab.getResources().getString(R.string.timer_start));
-                    break;
-                case MISSED:
-                case EXPIRED:
-                    fab.setImageResource(R.drawable.ic_stop_white_24dp);
-                    fab.setContentDescription(fab.getResources().getString(R.string.timer_stop));
-                    break;
-            }
+            fab.setVisibility(INVISIBLE);
         } else if (mCurrentView == mCreateTimerView) {
-            if (mCreateTimerView.hasValidInput()) {
-                fab.setImageResource(R.drawable.ic_start_white_24dp);
-                fab.setContentDescription(fab.getResources().getString(R.string.timer_start));
-                fab.setVisibility(VISIBLE);
-            } else {
-                fab.setContentDescription(null);
-                fab.setVisibility(INVISIBLE);
-            }
+            fab.setContentDescription(null);
+            fab.setVisibility(INVISIBLE);
         }
     }
 
@@ -298,30 +256,40 @@ public final class TimerFragment extends DeskClockFragment {
         // Update the fab's drawable to match the current timer state.
         updateFab(fab, Utils.isNOrLater());
         // Animate the drawable.
-        AnimatorUtils.startDrawableAnimation(fab);
+        if (fab.getVisibility() == VISIBLE) {
+            AnimatorUtils.startDrawableAnimation(fab);
+        }
     }
 
     @Override
     public void onUpdateFabButtons(@NonNull Button left, @NonNull Button right) {
         if (mCurrentView == mTimersView) {
-            left.setClickable(true);
-            left.setText(R.string.timer_delete);
-            left.setContentDescription(left.getResources().getString(R.string.timer_delete));
-            left.setVisibility(VISIBLE);
-
-            right.setClickable(true);
-            right.setText(R.string.timer_add_timer);
-            right.setContentDescription(right.getResources().getString(R.string.timer_add_timer));
-            right.setVisibility(VISIBLE);
-
-        } else if (mCurrentView == mCreateTimerView) {
-            left.setClickable(true);
-            left.setText(R.string.timer_cancel);
-            left.setContentDescription(left.getResources().getString(R.string.timer_cancel));
-            // If no timers yet exist, the user is forced to create the first one.
-            left.setVisibility(hasTimers() ? VISIBLE : INVISIBLE);
-
+            left.setVisibility(INVISIBLE);
             right.setVisibility(INVISIBLE);
+        } else if (mCurrentView == mCreateTimerView) {
+            // The setup view has its own labeled actions.
+            left.setVisibility(INVISIBLE);
+            right.setVisibility(INVISIBLE);
+            mCreateTimerView.setCancelVisible(hasTimers());
+        }
+    }
+
+    // Reuse the normal handlers, including their announcements and deletion transitions.
+    // A click from a page that just scrolled out of view must never affect its neighbour.
+    private void onTimerCardClick(int timerId, View button) {
+        if (mCurrentView != mTimersView || mViewPager == null) {
+            return;
+        }
+        final Timer current = getTimer();
+        if (current == null || current.getId() != timerId) {
+            return;
+        }
+        if (button.getId() == R.id.timer_card_primary) {
+            onFabClick((ImageView) button);
+        } else if (button.getId() == R.id.timer_card_delete) {
+            onLeftButtonClick((Button) button);
+        } else if (button.getId() == R.id.timer_card_add) {
+            onRightButtonClick((Button) button);
         }
     }
 
@@ -361,28 +329,31 @@ public final class TimerFragment extends DeskClockFragment {
                     DataModel.getDataModel().resetOrDeleteTimer(timer, R.string.label_deskclock);
                     break;
             }
-
-        } else if (mCurrentView == mCreateTimerView) {
-            mCreatingTimer = true;
-            try {
-                // Create the new timer.
-                final long timerLength = mCreateTimerView.getTimeInMillis();
-                final Timer timer = DataModel.getDataModel().addTimer(timerLength, "", false);
-                Events.sendTimerEvent(R.string.action_create, R.string.label_deskclock);
-
-                // Start the new timer.
-                DataModel.getDataModel().startTimer(timer);
-                Events.sendTimerEvent(R.string.action_start, R.string.label_deskclock);
-
-                // Display the freshly created timer view.
-                mViewPager.setCurrentItem(0);
-            } finally {
-                mCreatingTimer = false;
-            }
-
-            // Return to the list of timers.
-            animateToView(mTimersView, null, true);
         }
+    }
+
+    private void startTimerFromSetup() {
+        if (mCurrentView != mCreateTimerView || !mCreateTimerView.areActionsEnabled()) {
+            return;
+        }
+        final long timerLength = mCreateTimerView.getTimeInMillis();
+        if (timerLength < Timer.MIN_LENGTH) {
+            return;
+        }
+
+        mCreateTimerView.setActionsEnabled(false);
+        mCreatingTimer = true;
+        try {
+            final Timer timer = DataModel.getDataModel().addTimer(timerLength, "", false);
+            Events.sendTimerEvent(R.string.action_create, R.string.label_deskclock);
+            DataModel.getDataModel().startTimer(timer);
+            Events.sendTimerEvent(R.string.action_start, R.string.label_deskclock);
+            mViewPager.setCurrentItem(0);
+        } finally {
+            mCreatingTimer = false;
+        }
+
+        animateToView(mTimersView, null, true);
     }
 
     @Override
@@ -401,14 +372,18 @@ public final class TimerFragment extends DeskClockFragment {
             }
 
             left.announceForAccessibility(getActivity().getString(R.string.timer_deleted));
-        } else if (mCurrentView == mCreateTimerView) {
-            // Clicking the "cancel" button on the timer creation page returns to the timers list.
-            mCreateTimerView.reset();
-
-            animateToView(mTimersView, null, false);
-
-            left.announceForAccessibility(getActivity().getString(R.string.timer_canceled));
         }
+    }
+
+    private void cancelTimerSetup() {
+        if (mCurrentView != mCreateTimerView || !mCreateTimerView.areActionsEnabled()
+                || !hasTimers()) {
+            return;
+        }
+        mCreateTimerView.setActionsEnabled(false);
+        mCreateTimerView.reset();
+        animateToView(mTimersView, null, false);
+        mCreateTimerView.announceForAccessibility(getString(R.string.timer_canceled));
     }
 
     @Override
@@ -418,34 +393,16 @@ public final class TimerFragment extends DeskClockFragment {
         }
     }
 
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (mCurrentView == mCreateTimerView) {
-            return mCreateTimerView.onKeyDown(keyCode, event);
-        }
-        return super.onKeyDown(keyCode, event);
-    }
-
     /**
      * Updates the state of the page indicators so they reflect the selected page in the context of
      * all pages.
      */
     private void updatePageIndicators() {
-        final int page = mViewPager.getCurrentItem();
-        final int pageIndicatorCount = mPageIndicators.length;
-        final int pageCount = mAdapter.getCount();
-
-        final int[] states = computePageIndicatorStates(page, pageIndicatorCount, pageCount);
-        for (int i = 0; i < states.length; i++) {
-            final int state = states[i];
-            final ImageView pageIndicator = mPageIndicators[i];
-            if (state == 0) {
-                pageIndicator.setVisibility(GONE);
-            } else {
-                pageIndicator.setVisibility(VISIBLE);
-                pageIndicator.setImageResource(state);
-            }
-        }
+        final int count = mAdapter.getCount();
+        // Deleting the last card can change the count before the pager settles.
+        final int page = Math.max(0, Math.min(mViewPager.getCurrentItem(), count - 1));
+        mPageIndicators.showPage(page, count,
+                computePageIndicatorStates(page, TimerPageIndicator.MAX_DOTS, count));
     }
 
     /**
@@ -517,6 +474,8 @@ public final class TimerFragment extends DeskClockFragment {
 
         // Record the fact that the create view is visible.
         mCurrentView = mCreateTimerView;
+        mCreateTimerView.setActionsEnabled(true);
+        mCreateTimerView.setCancelVisible(hasTimers());
 
         // Update the fab and buttons.
         updateFab(updateTypes);
@@ -535,6 +494,7 @@ public final class TimerFragment extends DeskClockFragment {
 
         // Record the fact that the create view is visible.
         mCurrentView = mTimersView;
+        mCreateTimerView.setActionsEnabled(false);
 
         // Update the fab and buttons.
         updateFab(updateTypes);
@@ -587,7 +547,8 @@ public final class TimerFragment extends DeskClockFragment {
         } else {
             mCreateTimerView.setVisibility(VISIBLE);
         }
-        // Avoid double-taps by enabling/disabling the set of buttons active on the new view.
+        // Avoid double-taps on both shared and local actions during the transition.
+        mCreateTimerView.setActionsEnabled(false);
         updateFab(BUTTONS_DISABLE);
 
         final long animationDuration = UiDataModel.getUiDataModel().getLongAnimationDuration();
@@ -689,7 +650,9 @@ public final class TimerFragment extends DeskClockFragment {
     private void startUpdatingTime() {
         // Ensure only one copy of the runnable is ever scheduled by first stopping updates.
         stopUpdatingTime();
-        mViewPager.post(mTimeUpdateRunnable);
+        if (mStarted && mCurrentView == mTimersView) {
+            mViewPager.post(mTimeUpdateRunnable);
+        }
     }
 
     private void stopUpdatingTime() {
@@ -711,7 +674,7 @@ public final class TimerFragment extends DeskClockFragment {
 
             // Try to maintain a consistent period of time between redraws.
             final long delay = Math.max(0, startTime + 20 - endTime);
-            mTimersView.postDelayed(this, delay);
+            mViewPager.postDelayed(this, delay);
         }
     }
 
@@ -755,8 +718,9 @@ public final class TimerFragment extends DeskClockFragment {
 
         @Override
         public void timerUpdated(Timer before, Timer after) {
-            // If the timer started, animate the timers.
-            if (before.isReset() && !after.isReset()) {
+            // The last paused timer can leave the pager with no pending refresh.
+            if (mCurrentView == mTimersView && (before.isReset() || before.isPaused())
+                    && (after.isRunning() || after.isExpired() || after.isMissed())) {
                 startUpdatingTime();
             }
 
@@ -769,9 +733,9 @@ public final class TimerFragment extends DeskClockFragment {
 
             } else if (mCurrentView == mTimersView && index == mViewPager.getCurrentItem()) {
                 // Morph the fab from its old state to new state if necessary.
-                if (before.getState() != after.getState()
-                        && !(before.isPaused() && after.isReset())) {
-                    updateFab(FAB_MORPH);
+                if (before.getState() != after.getState()) {
+                    // Both states use a play icon, but the action changes from Resume to Start.
+                    updateFab(before.isPaused() && after.isReset() ? FAB_IMMEDIATE : FAB_MORPH);
                 }
             }
         }

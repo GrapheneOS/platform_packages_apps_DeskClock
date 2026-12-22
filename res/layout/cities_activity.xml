@@ -32,4 +32,18 @@
         android:scrollbarStyle="insideInset"
         android:theme="@style/ThemeOverlay.Control.Accent" />
 
+    <TextView
+        android:id="@+id/city_search_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:text="@string/city_search_empty"
+        android:textAppearance="?android:attr/textAppearanceMedium"
+        android:textColor="?android:attr/textColorSecondary"
+        android:visibility="gone" />
+
 </FrameLayout>

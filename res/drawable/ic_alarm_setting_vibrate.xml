@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="@dimen/alarm_setting_icon"
+    android:height="@dimen/alarm_setting_icon"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorOnSurface">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2"
+        android:pathData="M9,4H15Q16,4 16,5V19Q16,20 15,20H9Q8,20 8,19V5Q8,4 9,4ZM5,8V16M2,10V14M19,8V16M22,10V14" />
+</vector>

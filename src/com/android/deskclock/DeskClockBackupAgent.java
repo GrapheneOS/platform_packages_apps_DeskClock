@@ -125,6 +125,13 @@ public class DeskClockBackupAgent extends BackupAgent {
             AlarmStateManager.deleteAllInstances(context, alarm.id);
 
             if (alarm.enabled) {
+                // A restored one-off date may already have passed on this device.
+                // Keep the user's date for editing, but don't ring on restore.
+                if (!alarm.isScheduledDateValid(now)) {
+                    alarm.enabled = false;
+                    Alarm.updateAlarm(contentResolver, alarm);
+                    continue;
+                }
                 // Create the next alarm instance to schedule.
                 AlarmInstance alarmInstance = alarm.createInstanceAfter(now);
 

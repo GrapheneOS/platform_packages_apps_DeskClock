@@ -284,10 +284,9 @@ public class HandleApiCalls extends Activity {
     static void snoozeAlarm(AlarmInstance alarmInstance, Context context, Activity activity) {
         Utils.enforceNotMainLooper();
 
-        final String time = DateFormat.getTimeFormat(context).format(
-                alarmInstance.getAlarmTime().getTime());
-        final String reason = context.getString(R.string.alarm_is_snoozed, time);
-        AlarmStateManager.setSnoozeState(context, alarmInstance, true);
+        AlarmStateManager.setSnoozeState(context, alarmInstance);
+        final String reason = context.getString(R.string.alarm_alert_snooze_until,
+                AlarmUtils.getFormattedTime(context, alarmInstance.getAlarmTime()));
 
         Controller.getController().notifyVoiceSuccess(activity, reason);
         LOGGER.i("Alarm snoozed: " + alarmInstance);
@@ -512,7 +511,6 @@ public class HandleApiCalls extends Activity {
     private void setupInstance(AlarmInstance instance, boolean skipUi) {
         instance = AlarmInstance.addInstance(this.getContentResolver(), instance);
         AlarmStateManager.registerInstance(this, instance, true);
-        AlarmUtils.popAlarmSetToast(this, instance.getAlarmTime().getTimeInMillis());
         if (!skipUi) {
             // Change to the alarms tab.
             UiDataModel.getUiDataModel().setSelectedTab(ALARMS);
@@ -522,6 +520,7 @@ public class HandleApiCalls extends Activity {
                     .putExtra(AlarmClockFragment.SCROLL_TO_ALARM_INTENT_EXTRA, instance.mAlarmId)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(showAlarm);
+            UiDataModel.getUiDataModel().setAlarmSetConfirmation(instance);
         }
     }
 
@@ -615,6 +614,9 @@ public class HandleApiCalls extends Activity {
         // explicitly means "not recurring".
         selection.append(" AND ").append(Alarm.DAYS_OF_WEEK).append("=?");
         args.add(String.valueOf(getDaysFromIntent(intent, Weekdays.NONE).getBits()));
+
+        // SET_ALARM has no calendar date. Never repurpose an alarm pinned to one.
+        selection.append(" AND ").append(Alarm.SCHEDULED_DATE).append(" IS NULL");
 
         if (intent.hasExtra(AlarmClock.EXTRA_VIBRATE)) {
             selection.append(" AND ").append(Alarm.VIBRATE).append("=?");

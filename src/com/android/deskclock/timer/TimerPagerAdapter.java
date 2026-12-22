@@ -48,6 +48,14 @@ class TimerPagerAdapter extends PagerAdapter implements TimerListener {
 
     /** The {@link TimerItemFragment} that is current visible on screen. */
     private Fragment mCurrentPrimaryItem;
+    private TimerItemFragment.CardActions mCardActions;
+
+    void setCardActions(TimerItemFragment.CardActions actions) {
+        mCardActions = actions;
+        for (TimerItemFragment page : mFragments.values()) {
+            page.setCardActions(actions);
+        }
+    }
 
     public TimerPagerAdapter(FragmentManager fragmentManager) {
         mFragmentManager = fragmentManager;
@@ -98,6 +106,7 @@ class TimerPagerAdapter extends PagerAdapter implements TimerListener {
             setItemVisible(fragment, false);
         }
 
+        fragment.setCardActions(mCardActions);
         mFragments.put(timer.getId(), fragment);
 
         return fragment;
@@ -112,6 +121,7 @@ class TimerPagerAdapter extends PagerAdapter implements TimerListener {
             mCurrentTransaction = mFragmentManager.beginTransaction();
         }
 
+        fragment.setCardActions(null);
         mFragments.remove(fragment.getTimerId());
         mCurrentTransaction.remove(fragment);
     }

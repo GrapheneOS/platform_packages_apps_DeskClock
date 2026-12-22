@@ -344,18 +344,21 @@ public final class AlarmInstance implements ClockContract.InstancesColumns {
             mLabel = c.getString(LABEL_INDEX);
             mVibrate = c.getInt(VIBRATE_INDEX) == 1;
         }
-        if (c.isNull(RINGTONE_INDEX)) {
+        // In the editor query the template's id is the joined instance's parent id.
+        final int ringtoneIndex = joinedTable ? Alarm.INSTANCE_RINGTONE_INDEX : RINGTONE_INDEX;
+        final int alarmIdIndex = joinedTable ? Alarm.ID_INDEX : ALARM_ID_INDEX;
+        if (c.isNull(ringtoneIndex)) {
             // Should we be saving this with the current ringtone or leave it null
             // so it changes when user changes default ringtone?
             mRingtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         } else {
-            mRingtone = Uri.parse(c.getString(RINGTONE_INDEX));
+            mRingtone = Uri.parse(c.getString(ringtoneIndex));
         }
 
-        if (!c.isNull(ALARM_ID_INDEX)) {
-            mAlarmId = c.getLong(ALARM_ID_INDEX);
+        if (!c.isNull(alarmIdIndex)) {
+            mAlarmId = c.getLong(alarmIdIndex);
         }
-        mAlarmState = c.getInt(ALARM_STATE_INDEX);
+        mAlarmState = c.getInt(joinedTable ? Alarm.INSTANCE_STATE_INDEX : ALARM_STATE_INDEX);
     }
 
     /**

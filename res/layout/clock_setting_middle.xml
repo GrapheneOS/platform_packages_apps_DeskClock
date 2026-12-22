@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ClockSettingRow"
+    android:background="@drawable/alarm_option_middle">
+
+    <include layout="@layout/clock_setting_row" />
+</LinearLayout>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="320dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <!-- The minute hand draws the round hub. Tuck the base underneath to avoid a second rim. -->
+    <path
+        android:fillColor="@color/clock_widget_on_surface"
+        android:pathData="M73,49 A7,7 0,0,1 87,49 V77 Q87,80 84,80 H76 Q73,80 73,77 Z" />
+</vector>

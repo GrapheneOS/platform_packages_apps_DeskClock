@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/timer_card_reset"
+    style="@style/TimerCardIcon"
+    android:layout_gravity="center_horizontal"
+    android:contentDescription="@string/timer_reset"
+    android:tooltipText="@string/timer_reset"
+    android:visibility="invisible"
+    app:icon="@drawable/ic_timer_restart_round"
+    app:iconTint="?attr/colorPrimary"
+    app:iconSize="28dp" />

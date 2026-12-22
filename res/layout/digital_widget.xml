@@ -16,70 +16,25 @@
 
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="@style/ClockInkSolid"
     android:id="@+id/digital_widget"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="top|center_horizontal"
+    android:background="@drawable/clock_widget_background"
+    android:gravity="center"
     android:orientation="vertical">
 
-    <TextClock
-        android:id="@+id/clock"
-        style="@style/widget_big_thin"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal|top"
-        android:ellipsize="none"
-        android:format12Hour="@string/lock_screen_12_hour_format"
-        android:format24Hour="@string/lock_screen_24_hour_format"
-        android:includeFontPadding="false"
-        android:singleLine="true"
-        android:textColor="@color/white" />
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal|top">
-
-        <TextClock
-            android:id="@+id/date"
-            style="@style/widget_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:ellipsize="none"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:textAllCaps="true"
-            android:textColor="@color/white" />
-
-        <ImageView
-            android:id="@+id/nextAlarmIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:scaleType="center" />
-
-        <TextView
-            android:id="@+id/nextAlarm"
-            style="@style/widget_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:ellipsize="none"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:textAllCaps="true"
-            android:textColor="@color/white" />
-
-    </LinearLayout>
+    <!-- The provider measures this exact header before sending text sizes to the launcher. -->
+    <include layout="@layout/digital_widget_sizer" />
 
     <ListView
         android:id="@+id/world_city_list"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal|top"
-        android:layout_marginTop="20dp"
-        android:divider="@null" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="@null"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone" />
 
 </LinearLayout>

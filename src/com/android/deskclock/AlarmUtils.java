@@ -22,12 +22,11 @@ import com.google.android.material.snackbar.Snackbar;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
-import android.widget.Toast;
 
 import com.android.deskclock.provider.AlarmInstance;
 import com.android.deskclock.widget.toast.SnackbarManager;
-import com.android.deskclock.widget.toast.ToastManager;
 
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -35,6 +34,15 @@ import java.util.Locale;
  * Static utility methods for Alarms.
  */
 public class AlarmUtils {
+
+    /** Format a calendar day without converting UTC midnight into the previous local date. */
+    public static String getDateLabel(Context context, LocalDate date) {
+        final int year = date.getYear() == LocalDate.now().getYear()
+                ? DateUtils.FORMAT_NO_YEAR : DateUtils.FORMAT_SHOW_YEAR;
+        return DateUtils.formatDateTime(context, date.toEpochDay() * DateUtils.DAY_IN_MILLIS,
+                DateUtils.FORMAT_UTC | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY
+                        | DateUtils.FORMAT_ABBREV_ALL | year);
+    }
 
     public static String getFormattedTime(Context context, Calendar time) {
         final String skeleton = DateFormat.is24HourFormat(context) ? "EHm" : "Ehma";
@@ -73,8 +81,8 @@ public class AlarmUtils {
         final long remainder = delta % DateUtils.MINUTE_IN_MILLIS;
         delta += remainder == 0 ? 0 : (DateUtils.MINUTE_IN_MILLIS - remainder);
 
-        int hours = (int) delta / (1000 * 60 * 60);
-        final int minutes = (int) delta / (1000 * 60) % 60;
+        int hours = (int) (delta / DateUtils.HOUR_IN_MILLIS);
+        final int minutes = (int) (delta / DateUtils.MINUTE_IN_MILLIS % 60);
         final int days = hours / 24;
         hours = hours % 24;
 
@@ -90,14 +98,6 @@ public class AlarmUtils {
         final int index = (showDays ? 1 : 0) | (showHours ? 2 : 0) | (showMinutes ? 4 : 0);
 
         return String.format(formats[index], daySeq, hourSeq, minSeq);
-    }
-
-    public static void popAlarmSetToast(Context context, long alarmTime) {
-        final long alarmTimeDelta = alarmTime - System.currentTimeMillis();
-        final String text = formatElapsedTimeUntilAlarm(context, alarmTimeDelta);
-        Toast toast = Toast.makeText(context, text, Toast.LENGTH_LONG);
-        ToastManager.setToast(toast);
-        toast.show();
     }
 
     public static void popAlarmSetSnackbar(View snackbarAnchor, long alarmTime) {

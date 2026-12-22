@@ -27,7 +27,10 @@
         android:clipToPadding="false"
         android:descendantFocusability="beforeDescendants"
         android:fadingEdgeLength="0dp"
-        android:paddingBottom="@dimen/fab_height"
+        android:paddingBottom="@dimen/clock_action_clearance"
+        android:paddingStart="@dimen/alarm_card_spacing"
+        android:paddingEnd="@dimen/alarm_card_spacing"
+        android:paddingTop="@dimen/alarm_card_spacing"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical"
         android:splitMotionEvents="false" />

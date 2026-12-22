@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<AnalogClock xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/analog_appwidget"
+    android:dial="@drawable/widget_analog_numbers"
+    android:hand_hour="@drawable/widget_analog_hour"
+    android:hand_minute="@drawable/widget_analog_minute_short"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />

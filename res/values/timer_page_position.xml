@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Current timer position and the total number of timers, for screen readers. -->
+    <string name="timer_page_position">Timer %1$d of %2$d</string>
+</resources>
